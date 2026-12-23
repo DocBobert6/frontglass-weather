@@ -93,6 +93,7 @@ import com.example.ui.designsystem.batteryLabel
 import com.example.ui.designsystem.batteryState
 import com.example.ui.designsystem.buildTickerItems
 import com.example.ui.designsystem.contentTopPaddingDp
+import com.example.ui.designsystem.headerTopOffsetDp
 import com.example.ui.designsystem.tickerMode
 import com.example.ui.designsystem.NavPillItem
 import com.example.ui.designsystem.glassSurface
@@ -200,11 +201,12 @@ fun WeatherNavDisplay(
     }
     BoxWithConstraints(modifier = modifier.fillMaxSize().then(groundModifier)) {
         val isWideScreen = maxWidth >= 600.dp
-        // The header pill is pushed down by the display-cutout top
-        // inset plus its 6dp vertical padding; the content must clear
-        // the same inset or the header covers the place chips (the
-        // 1.0.3 bug Robert photographed). contentTopPaddingDp is the
-        // tested arithmetic: cutout + 6 + header height + 12 gap.
+        // The header pill sits just under the camera cutout
+        // (1.2.1: cutout inset + 2dp; 8dp from the edge with no
+        // cutout); the content must clear the same offset or the
+        // header covers the place chips (the 1.0.3 bug Robert
+        // photographed). headerTopOffsetDp/contentTopPaddingDp
+        // are the tested arithmetic.
         val density = LocalDensity.current
         val cutoutTopDp = with(density) {
             WindowInsets.displayCutout.getTop(density).toDp()
@@ -282,8 +284,16 @@ fun WeatherNavDisplay(
                 reduceMotion = reduceMotion,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = headerTopOffsetDp(
+                            cutoutTopDp.value,
+                            FgBars.headerTopMargin.value,
+                            FgBars.headerTopMarginNoCutout.value
+                        ).dp
+                    )
             )
             if (isWideScreen) {
                 val wideTickerItems = remember(weatherState, useMetric) {
@@ -331,10 +341,11 @@ fun WeatherNavDisplay(
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
                         .padding(
                             start = 12.dp,
-                            // Clear the header pill, cutout inset
-                            // included, same as the content layer.
-                            top = cutoutTopDp + FgBars.headerHeight + 18.dp,
-                            bottom = 12.dp
+                            // Clear the header pill, same offset
+                            // as the content layer; bottom margin
+                            // matches the raised tab capsule.
+                            top = contentTopPadding,
+                            bottom = FgBars.capsuleBottomMargin
                         )
                 )
             } else {

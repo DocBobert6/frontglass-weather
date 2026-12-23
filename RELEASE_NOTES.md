@@ -1,16 +1,10 @@
-# Frontglass Weather 1.2.0
-
-## New features
-
-- Two more designs join HIGdroid and HIGform in Settings under Appearance, in this order: HIGdroid, Depthform, HIGform, Retro. Every screen, tab, and reading stays the same in all four; switching applies immediately and keeps your places and settings.
-- Depthform is layered depth over flat slabs: a lit layered ground, raised matte-paper cards with soft shadows from one top light, a sky-lit hero panel, steel-sky accent, and true-color weather icons. Light mode is genuinely light; dark mode is a true-black OLED design with separation by edges.
-- Retro is the flat navy broadcast look: navy panels with 1dp borders and square-ish corners, yellow headings and temperature, condensed type, illustrated condition icons with a slow shimmer, flat header and tab bars, and a rotating fact bar above the tabs. It keeps its own palette in light and dark; your appearance choice returns when you leave it.
-- In Retro, the radar can wear a CRT filter — scanlines, phosphor tint, vignette, and tube softness over the map, with the controls and legend staying crisp above it. It is on by default in Retro and can be turned off in Settings under Appearance; other designs keep the radar exactly as before.
-- Music gains a track-set choice in Settings under Music: Smooth Jazz or Retro. Either set works with every design; picking the Retro design does not change your music. The Smooth Jazz set is new in this release — four warm, unhurried jazz tracks by Shane Ivers replace the previous four as the default, so existing listeners hear the new set unless they switch to Retro.
+# Frontglass Weather 1.2.1
 
 ## Improvements
 
-- Diagnostics now reports the active design, the CRT state, and the music track set.
+- The tab bar floats a little higher off the bottom of the screen in every design, clear of the screen corners, and the header bar sits just underneath the camera cutout. Content, the ticker, and the radar card keep their clearance from both bars.
+- HIGform and Depthform no longer look like the same design. HIGform is the warm one — warm ivory ground, warm paper cards, teal accent, warm hero panel. Depthform is the cool one — a deeper steel-grey layered ground, neutral paper cards with stronger shadow, steel-blue accent, and a steel-sky hero. The difference holds in light and dark; HIGdroid and Retro are unchanged.
+- In Retro, switches now have the same round white thumb on a capsule track as the other designs.
 
 ## Bug fixes
 

@@ -83,19 +83,49 @@ fun batteryLabel(state: BatteryState): String {
 }
 
 /**
+ * Header top offset from the screen's top edge (1.2.1, Robert:
+ * "just underneath where the camera cutout is"). With a cutout
+ * the header sits [marginUnderCutoutDp] below the cutout inset;
+ * without one it keeps a sane [marginNoCutoutDp] from the edge
+ * instead of gluing to it. Pure arithmetic, unit-tested; the
+ * composable feeds it the real cutout inset.
+ */
+fun headerTopOffsetDp(
+    cutoutTopDp: Float,
+    marginUnderCutoutDp: Float = 2f,
+    marginNoCutoutDp: Float = 8f
+): Float =
+    if (cutoutTopDp > 0f) cutoutTopDp + marginUnderCutoutDp
+    else marginNoCutoutDp
+
+/**
  * Top padding the scrolling content needs so the floating header
- * pill never covers it (1.0.4 fix: the header is pushed down by the
- * display-cutout top inset and its 6dp vertical padding, and the
- * content must clear both, plus the 52dp header and a 12dp gap).
- * Pure arithmetic so the inset math is unit-tested; the composable
- * feeds it the real cutout inset and FgBars.headerHeight.
+ * pill never covers it (1.0.4 fix; 1.2.1 header raised): header
+ * top offset + the 52dp header + a 12dp gap. Place chips stay
+ * fully uncovered in every skin.
  */
 fun contentTopPaddingDp(
     cutoutTopDp: Float,
     headerHeightDp: Float = 52f,
-    headerVerticalPaddingDp: Float = 6f,
     gapDp: Float = 12f
-): Float = cutoutTopDp + headerVerticalPaddingDp + headerHeightDp + gapDp
+): Float = headerTopOffsetDp(cutoutTopDp) + headerHeightDp + gapDp
+
+/**
+ * Bottom clearance the scrolling content reserves so its last
+ * row can scroll fully clear of the ticker pill/bar and the
+ * raised tab capsule (1.2.1): capsule bottom margin + capsule +
+ * ticker gap + ticker + 12dp breathing room. FgBars feeds the
+ * real metrics; the arithmetic is unit-tested here.
+ */
+fun contentBottomPaddingDp(
+    capsuleBottomMarginDp: Float = 14f,
+    barHeightDp: Float = 56f,
+    tickerGapDp: Float = 8f,
+    tickerHeightDp: Float = 36f,
+    breathingRoomDp: Float = 12f
+): Float =
+    capsuleBottomMarginDp + barHeightDp + tickerGapDp +
+        tickerHeightDp + breathingRoomDp
 
 /**
  * Corner ticker pill motion (1.0.4, Robert's direction): a small

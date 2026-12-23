@@ -61,8 +61,11 @@ import com.example.domain.model.AlertSeverity
  * the bottom content padding so no content row can hide under it —
  * the 1.0.0 ticker hid the hourly precip row, and that must not
  * repeat. System bars are hidden (immersive, 1.0.3), so no
- * navigation-bar inset is added; the capsule sits 8dp off the
- * bottom edge, clear of the gesture area.
+ * navigation-bar inset is added. 1.2.1 (Robert's screenshots):
+ * the capsule sits 14dp off the bottom edge in every skin, so
+ * it floats clear of the screen corners — Retro's squared bar
+ * most of all — and the header sits 2dp under the camera
+ * cutout (8dp from the top edge on a device with no cutout).
  */
 object FgBars {
     val barHeight: Dp = 56.dp
@@ -70,7 +73,9 @@ object FgBars {
     val railWidth: Dp = 76.dp
     val tickerHeight: Dp = 36.dp
     val tickerGap: Dp = 8.dp
-    val capsuleBottomMargin: Dp = 8.dp
+    val capsuleBottomMargin: Dp = 14.dp
+    val headerTopMargin: Dp = 2.dp
+    val headerTopMarginNoCutout: Dp = 8.dp
 
     /** Bottom clearance: capsule + gap + ticker pill + breathing room. */
     @Composable
@@ -229,10 +234,10 @@ fun PillSegmentedControl(
                 shape = FgShapes.pill,
                 tint = when {
                     FgTokens.retro -> FgTokens.Background
-                    FgTokens.depthform && FgTokens.dark -> Color(0xD91E2328)
-                    FgTokens.depthform -> Color(0xD9DFE2DE)
-                    FgTokens.higform && FgTokens.dark -> Color(0xD9243139)
-                    FgTokens.higform -> Color(0xD9D7E8EA)
+                    FgTokens.depthform && FgTokens.dark -> Color(0xD91C262E)
+                    FgTokens.depthform -> Color(0xD9C9D3DA)
+                    FgTokens.higform && FgTokens.dark -> Color(0xD9332E26)
+                    FgTokens.higform -> Color(0xD9E8DFCE)
                     FgTokens.dark -> Color(0xD93A3A3C)
                     else -> Color(0xD9E5E5EA)
                 }
@@ -298,9 +303,10 @@ fun PillSegmentedControl(
     }
 }
 
-/** iOS switch: 51x31 capsule, gray fill off, white thumb. On is
- * systemGreen in HIGdroid; in HIGform the subject accent does all
- * active work, switch included (green stays reserved for success). */
+/** iOS switch: 51x31 capsule, gray fill off, round white thumb
+ * in every skin (Retro included, 1.2.1). On is systemGreen in
+ * HIGdroid; in HIGform, Depthform, and Retro the skin accent
+ * does all active work, switch included. */
 @Composable
 fun IosSwitch(
     checked: Boolean,
@@ -316,7 +322,7 @@ fun IosSwitch(
     Box(
         modifier = modifier
             .size(width = 51.dp, height = 31.dp)
-            .clip(FgShapes.pill)
+            .clip(FgShapes.switchTrack)
             .background(
                 when {
                     !checked -> FgTokens.SystemFill
@@ -334,8 +340,8 @@ fun IosSwitch(
             modifier = Modifier
                 .offset(x = thumbOffset, y = 2.dp)
                 .size(27.dp)
-                .shadow(elevation = 2.dp, shape = CircleShape, clip = false)
-                .clip(CircleShape)
+                .shadow(elevation = 2.dp, shape = FgShapes.switchThumb, clip = false)
+                .clip(FgShapes.switchThumb)
                 .background(Color.White)
         )
     }

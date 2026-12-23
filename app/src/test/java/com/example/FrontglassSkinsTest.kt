@@ -96,10 +96,10 @@ class FrontglassSkinsTest {
     fun depthformTokens_matteLightAndOledDark() {
         FgTokens.skin = FgSkin.DEPTHFORM
         FgTokens.dark = false
-        assertEquals(Color(0xFFE7E7E3), FgTokens.Background)
-        assertEquals(Color(0xFFF7F6F3), FgTokens.Panel)
-        assertEquals(Color(0xFF1A1D1F), FgTokens.Label)
-        assertEquals(Color(0xFF146C94), FgTokens.Accent)
+        assertEquals(Color(0xFFD9DEE2), FgTokens.Background)
+        assertEquals(Color(0xFFF4F6F7), FgTokens.Panel)
+        assertEquals(Color(0xFF16191C), FgTokens.Label)
+        assertEquals(Color(0xFF0F5E8C), FgTokens.Accent)
         assertEquals(CornerSize(18.dp), FgShapes.medium.topStart)
         assertEquals(CornerSize(24.dp), FgShapes.large.topStart)
         // Light is genuinely light (matte paper, not a dimmer).
@@ -112,14 +112,14 @@ class FrontglassSkinsTest {
         FgTokens.dark = true
         // Dark is the OLED variant: true black, stepped surfaces.
         assertEquals(Color(0xFF000000), FgTokens.Background)
-        assertEquals(Color(0xFF121518), FgTokens.Panel)
-        assertEquals(Color(0xFF1E2328), FgTokens.PanelLight)
-        assertEquals(Color(0xFFF2F2EF), FgTokens.Label)
-        assertEquals(Color(0xFF57B8DE), FgTokens.Accent)
+        assertEquals(Color(0xFF10161B), FgTokens.Panel)
+        assertEquals(Color(0xFF1C262E), FgTokens.PanelLight)
+        assertEquals(Color(0xFFF0F3F5), FgTokens.Label)
+        assertEquals(Color(0xFF4FA8D8), FgTokens.Accent)
     }
 
     @Test
-    fun higdroidAndHigformTokens_unchangedFrom110() {
+    fun higdroidTokens_unchangedAndHigformWarm() {
         FgTokens.skin = FgSkin.HIGDROID
         FgTokens.dark = false
         assertEquals(Color(0xFFF2F2F7), FgTokens.Background)
@@ -134,11 +134,11 @@ class FrontglassSkinsTest {
 
         FgTokens.skin = FgSkin.HIGFORM
         FgTokens.dark = false
-        assertEquals(Color(0xFFE7EFEA), FgTokens.Background)
-        assertEquals(Color(0xFF0E6E8C), FgTokens.Accent)
+        assertEquals(Color(0xFFF2EDE3), FgTokens.Background)
+        assertEquals(Color(0xFF0A7C74), FgTokens.Accent)
         FgTokens.dark = true
-        assertEquals(Color(0xFF0D1417), FgTokens.Background)
-        assertEquals(Color(0xFF3FB6D9), FgTokens.Accent)
+        assertEquals(Color(0xFF171512), FgTokens.Background)
+        assertEquals(Color(0xFF2FBFA9), FgTokens.Accent)
     }
 
     @Test
@@ -250,6 +250,88 @@ class FrontglassSkinsTest {
             val wake = RetroIconShimmer.millisUntilNextWake(t)
             assertTrue("wake $wake at $t", wake in 1..1_000)
         }
+    }
+
+    /**
+     * 1.2.1: HIGform (warm ivory + teal) and Depthform (cool
+     * steel-grey ground + steel blue) must be unmistakably
+     * different designs, not one palette twice — key roles
+     * differ in light and dark, ground temperature included.
+     */
+    @Test
+    fun higformVsDepthform_distinctPalettesLightAndDark() {
+        for (dark in listOf(false, true)) {
+            FgTokens.dark = dark
+            FgTokens.skin = FgSkin.HIGFORM
+            val hig = listOf(
+                FgTokens.Background, FgTokens.Panel,
+                FgTokens.PanelLight, FgTokens.Accent,
+                FgTokens.Label, FgTokens.HeroGradient[1]
+            )
+            FgTokens.skin = FgSkin.DEPTHFORM
+            val depth = listOf(
+                FgTokens.Background, FgTokens.Panel,
+                FgTokens.PanelLight, FgTokens.Accent,
+                FgTokens.Label, FgTokens.HeroGradient[1]
+            )
+            val roles = listOf(
+                "ground", "card", "panelLight", "accent/switch",
+                "label", "hero"
+            )
+            for (i in roles.indices) {
+                assertTrue(
+                    "${roles[i]} must differ (dark=$dark): " +
+                        "${hig[i]} vs ${depth[i]}",
+                    hig[i] != depth[i]
+                )
+            }
+            // Temperature: HIGform ground warmer (red over blue),
+            // Depthform ground cooler (blue over red).
+            assertTrue(
+                "HIGform ground warm (dark=$dark)",
+                hig[0].red > hig[0].blue
+            )
+            assertTrue(
+                "Depthform ground cool (dark=$dark)",
+                depth[0].blue >= depth[0].red
+            )
+        }
+        // Light floors hold for both after the split.
+        FgTokens.dark = false
+        for (skin in listOf(FgSkin.HIGFORM, FgSkin.DEPTHFORM)) {
+            FgTokens.skin = skin
+            assertTrue("$skin panel light", luminance(FgTokens.Panel) >= 0.75)
+            assertTrue("$skin ground light", luminance(FgTokens.Background) >= 0.65)
+            val contrast = (luminance(FgTokens.Panel) + 0.05) /
+                (luminance(FgTokens.Label) + 0.05)
+            assertTrue("$skin label contrast $contrast", contrast >= 4.5)
+            val accentContrast = (luminance(FgTokens.Panel) + 0.05) /
+                (luminance(FgTokens.Accent) + 0.05)
+            assertTrue(
+                "$skin accent contrast $accentContrast",
+                accentContrast >= 4.5
+            )
+        }
+    }
+
+    /** 1.2.1: switch is a capsule with a round thumb, Retro too. */
+    @Test
+    fun switchShape_capsuleTrackRoundThumbEverySkin() {
+        for (skin in FgSkin.ORDERED) {
+            FgTokens.skin = skin
+            assertEquals(
+                "$skin switch track",
+                CornerSize(50), FgShapes.switchTrack.topStart
+            )
+            assertEquals(
+                "$skin switch thumb",
+                CornerSize(50), FgShapes.switchThumb.topStart
+            )
+        }
+        // Retro bars/cards keep their squared broadcast corners.
+        FgTokens.skin = FgSkin.RETRO
+        assertEquals(CornerSize(6.dp), FgShapes.pill.topStart)
+        assertEquals(CornerSize(8.dp), FgShapes.large.topStart)
     }
 
     private fun luminance(c: Color): Double {

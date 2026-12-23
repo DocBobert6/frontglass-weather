@@ -1,6 +1,6 @@
 # Frontglass Weather
 
-Frontglass Weather 1.2.0 (versionCode 7, package `app.frontglass.weather`)
+Frontglass Weather 1.2.1 (versionCode 8, package `app.frontglass.weather`)
 is an Android weather app with five tabs — Forecast, Radar, Alerts, Air
 Quality, and Settings — three home-screen widgets, and light and dark
 appearance. The release APK is arm64-only.
@@ -10,8 +10,16 @@ in Settings, Appearance, Design — in this order: HIGdroid,
 Depthform, HIGform, Retro. HIGdroid (the default) is Apple Human
 Interface Guidelines implemented on Android: content on opaque
 grouped cards, Liquid Glass reserved for floating chrome, Inter
-variable type. HIGform is the warmer subject-colored design.
-Depthform is layered depth over flat slabs (see below). Retro is
+variable type. HIGform is the warm design: warm ivory ground,
+warm paper cards, teal accent, warm hero. Depthform is the cool
+design: a deeper cool steel-grey layered ground, neutral cool
+paper cards with stronger shadow and edge, steel-blue accent,
+steel-sky hero (see below). The two are deliberately unmistakable
+at a glance; both design documents prescribe matte paper white
+(neutral, never cream) as the foundation, so the difference is
+carried by ground temperature and depth, accent hue, card
+material, and hero rather than by tinting the paper itself.
+Retro is
 the flat navy broadcast look (see below).
 
 ## Forecast
@@ -74,7 +82,11 @@ The Android status and navigation bars hide while the app is in use
 (swipe from the edge reveals them temporarily); the header pill and
 tab capsule use the freed space. This is a named deviation from
 HIGdroid's "Android owns status/nav bars" rule, at the owner's
-direction. The header carries the music toggle on every tab and a
+direction. The header sits just under the camera cutout (2dp
+below the cutout inset; 8dp from the top edge on a device with
+no cutout) and the tab capsule floats 14dp off the bottom edge
+in every design, clear of the screen corners. The header
+carries the music toggle on every tab and a
 battery indicator that replaces the hidden system readout: percent
 beside an iOS-style battery whose fill is black in light mode and
 white in dark, red at 20 percent or below, and yellow in Low Power
@@ -91,9 +103,10 @@ the map stays visible, with a one-line dBZ legend.
 
 ## Depthform
 
-Depthform is layered depth with lifelike light: a ground lit from
-the top, raised matte-paper cards with soft shadows from one light
-source, a sky-lit hero panel, a steel-sky accent doing the active
+Depthform is layered depth with lifelike light: a cool steel-grey
+ground lit from the top, raised neutral paper cards with soft
+shadows from one light source, a steel-sky hero panel, a
+steel-blue accent doing the active
 work, and weather icons in true subject color. Light mode is a real
 light design on a neutral matte paper foundation; dark mode is the
 OLED variant — true black ground, near-black stepped surfaces,
@@ -116,7 +129,9 @@ background and panels with 1dp borders, 4/6/8dp corners, yellow
 headings and hero temperature, white text, condensed type (Fjalla
 One for numerals, Barlow Condensed for words), illustrated
 condition icons with black outlines and a slow icon-local shimmer,
-and flat solid header and tab bars — glass is off. The ticker
+and flat solid header and tab bars — glass is off. Switches keep
+a round white thumb on a capsule track, as in every design. The
+ticker
 becomes a full-width rotating fact bar (one fact every 6 seconds)
 in the same reserved space above the tab bar, so content never
 hides under it. Retro pins its palette regardless of the light/dark

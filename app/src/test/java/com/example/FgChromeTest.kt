@@ -14,7 +14,9 @@ import com.example.ui.designsystem.batteryFillKind
 import com.example.ui.designsystem.batteryLabel
 import com.example.ui.designsystem.batteryState
 import com.example.ui.designsystem.buildTickerItems
+import com.example.ui.designsystem.contentBottomPaddingDp
 import com.example.ui.designsystem.contentTopPaddingDp
+import com.example.ui.designsystem.headerTopOffsetDp
 import com.example.ui.designsystem.shouldHideSystemBars
 import com.example.ui.designsystem.tickerMode
 import com.example.ui.navigation.ScreenDestination
@@ -102,21 +104,38 @@ class FgChromeTest {
     }
 
     @Test
+    fun headerSitsJustUnderCutout() {
+        // 1.2.1: 2dp under the cutout inset; 8dp from the edge
+        // on a device with no cutout (never glued to it).
+        assertEquals(26f, headerTopOffsetDp(cutoutTopDp = 24f), 0.01f)
+        assertEquals(50f, headerTopOffsetDp(cutoutTopDp = 48f), 0.01f)
+        assertEquals(8f, headerTopOffsetDp(cutoutTopDp = 0f), 0.01f)
+    }
+
+    @Test
     fun contentTopPaddingClearsCutoutAndHeader() {
-        // cutout + 6 header padding + 52 header + 12 gap.
-        assertEquals(70f, contentTopPaddingDp(cutoutTopDp = 0f), 0.01f)
-        assertEquals(94f, contentTopPaddingDp(cutoutTopDp = 24f), 0.01f)
-        assertEquals(118f, contentTopPaddingDp(cutoutTopDp = 48f), 0.01f)
+        // Header offset + 52 header + 12 gap; chips uncovered.
+        assertEquals(72f, contentTopPaddingDp(cutoutTopDp = 0f), 0.01f)
+        assertEquals(90f, contentTopPaddingDp(cutoutTopDp = 24f), 0.01f)
+        assertEquals(114f, contentTopPaddingDp(cutoutTopDp = 48f), 0.01f)
         assertEquals(
-            94f,
+            90f,
             contentTopPaddingDp(
                 cutoutTopDp = 24f,
                 headerHeightDp = 52f,
-                headerVerticalPaddingDp = 6f,
                 gapDp = 12f
             ),
             0.01f
         )
+    }
+
+    @Test
+    fun contentBottomPaddingClearsTickerAndRaisedCapsule() {
+        // 1.2.1: 14 margin + 56 capsule + 8 gap + 36 ticker + 12.
+        assertEquals(126f, contentBottomPaddingDp(), 0.01f)
+        // The reserved space always covers margin+capsule+ticker,
+        // so the last row scrolls clear in every skin.
+        assertTrue(contentBottomPaddingDp() > 14f + 56f + 8f + 36f)
     }
 
     @Test

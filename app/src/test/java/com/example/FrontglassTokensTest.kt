@@ -92,16 +92,16 @@ class FrontglassTokensTest {
         return 0.2126 * lin(c.red) + 0.7152 * lin(c.green) + 0.0722 * lin(c.blue)
     }
 
-    /** HIGform skin (1.1.0): light is light, ink softened, accent teal. */
+    /** HIGform skin (warm palette 1.2.1): light is light, ink softened, accent teal. */
     @Test
     fun higformTokens_lightIsLightAndInkSoftened() {
         FgTokens.increaseContrast = false
         FgTokens.skin = FgSkin.HIGFORM
         FgTokens.dark = false
-        assertEquals(Color(0xFFE7EFEA), FgTokens.Background)
-        assertEquals(Color(0xFFFCFAF5), FgTokens.Panel)
-        assertEquals(Color(0xFF2E3A3C), FgTokens.Label)
-        assertEquals(Color(0xFF0E6E8C), FgTokens.Accent)
+        assertEquals(Color(0xFFF2EDE3), FgTokens.Background)
+        assertEquals(Color(0xFFFDFBF6), FgTokens.Panel)
+        assertEquals(Color(0xFF33302A), FgTokens.Label)
+        assertEquals(Color(0xFF0A7C74), FgTokens.Accent)
         assertEquals(Color(0xFF4A4033), FgTokens.HeroInk)
         // v1.1 lightness floors: raised >= ~0.75, ground >= ~0.65.
         assertTrue("raised surface must read light", luminance(FgTokens.Panel) >= 0.75)
@@ -116,9 +116,9 @@ class FrontglassTokensTest {
         assertTrue("hero ink contrast $heroContrast below AA", heroContrast >= 4.5)
 
         FgTokens.dark = true
-        assertEquals(Color(0xFF0D1417), FgTokens.Background)
-        assertEquals(Color(0xFF1A2429), FgTokens.Panel)
-        assertEquals(Color(0xFF3FB6D9), FgTokens.Accent)
+        assertEquals(Color(0xFF171512), FgTokens.Background)
+        assertEquals(Color(0xFF24211C), FgTokens.Panel)
+        assertEquals(Color(0xFF2FBFA9), FgTokens.Accent)
         assertEquals(Color(0xFFF4ECD9), FgTokens.HeroInk)
         FgTokens.dark = false
         FgTokens.skin = FgSkin.HIGDROID

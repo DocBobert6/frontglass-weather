@@ -1,6 +1,6 @@
 # Frontglass Weather proof
 
-Version 1.2.0, versionCode 7, package `app.frontglass.weather`.
+Version 1.2.1, versionCode 8, package `app.frontglass.weather`.
 
 ## Stack mapping
 
@@ -12,14 +12,14 @@ Version 1.2.0, versionCode 7, package `app.frontglass.weather`.
 | Solid-frost fallback | API below 33, Reduce Transparency, or no backdrop |
 | Type | Inter variable, HIG scale and tracking, sentence case, tabular numerals |
 | Glyphs | Phosphor MIT paths where used, plus original SF-style stroke glyphs |
-| Switches | 51x31dp iOS switches, systemGreen on, gray fill off, white thumb |
+| Switches | 51x31dp iOS switches, capsule track and round white thumb in every skin (Retro included, 1.2.1); systemGreen on in HIGdroid, skin accent elsewhere, gray fill off |
 | Segmented controls | 38dp gray track, raised white selected thumb with shadow |
 | Accessibility | Reduce Motion, Reduce Transparency, Increase Contrast, haptics toggle |
 | Diagnostics | Settings, Diagnostics, Run all tests |
 | Widgets | RemoteViews with semantic light/dark colors and simulated glass |
 | Release guards | Unit tests, Robolectric MainActivity startup gate, DEX register guard |
-| Designs (1.2.0) | Four skins over one structure, picker order HIGdroid / Depthform / HIGform / Retro; HIGdroid and HIGform token values unchanged from 1.1.0 |
-| Depthform | Layered lit ground, raised matte-paper cards, sky-lit hero, steel-sky accent; dark is the OLED variant (true black, edge separation) |
+| Designs | Four skins over one structure, picker order HIGdroid / Depthform / HIGform / Retro; HIGdroid and Retro token values unchanged; HIGform/Depthform palettes split warm vs cool in 1.2.1 (below) |
+| Depthform | Cool steel-grey layered lit ground, raised neutral paper cards, steel-sky hero, steel-blue accent; dark is the OLED variant (true black, edge separation) |
 | Retro | Flat navy broadcast palette pinned in light and dark, 1dp borders, 4/6/8dp radii, glass off, condensed OFL type, outlined icons with shimmer, rotating fact bar in the reserved ticker slot |
 | CRT radar (Retro) | Aura radar tuning ported (scanlines, grille, tint, vignette, grain, fringe, 0.5dp softness, thresholded bloom), final stage over the 1.0.2 smoothing/palette chain, below chrome |
 | Music sets | Smooth Jazz (Shane Ivers, CC BY 4.0, default; new set in 1.2.0, loudness-matched, 160 kbps) or Retro (ws4kp AI-generated tracks, MIT project), independent of skin |
@@ -78,6 +78,26 @@ Version 1.2.0, versionCode 7, package `app.frontglass.weather`.
   is no separate OLED toggle. Shadows are Compose elevation from
   the one top light — an approximation of ray-traced light, not
   the thing itself.
+- Bar placement and palette split (1.2.1), from device
+  screenshots: tab capsule bottom margin 8dp to 14dp in every
+  skin (Retro's squared bar no longer runs into the screen
+  corners; ticker and reserved scroll clearance follow the same
+  metric, 126dp total); header top offset from cutout inset
+  plus 6dp to cutout inset plus 2dp, just under the camera
+  cutout, with an 8dp minimum on no-cutout devices and content
+  padding recomputed so place chips stay uncovered. HIGform and
+  Depthform read as one cream-and-teal design, so HIGform went
+  warm (ivory ground #F2EDE3, warm paper #FDFBF6, teal #0A7C74,
+  warm hero) and Depthform went cool (steel-grey ground
+  #D9DEE2 lit from #EEF1F3, neutral paper #F4F6F7, steel blue
+  #0F5E8C, steel-sky hero, stronger card shadow/edge); dark
+  modes split the same way (warm near-black vs OLED black with
+  cool stepped surfaces). Both design documents prescribe matte
+  paper white (neutral, never cream) as the foundation, so the
+  paper itself stays near-neutral in both and the split is
+  carried by ground temperature/depth, accent, material, and
+  hero. Token tests assert the key roles differ in light and
+  dark and that lightness floors and AA contrast hold.
 - Music set independence (1.2.0): the Retro skin does not switch
   the music, and the Retro track set plays in any skin. The header
   toggle tint is the skin accent while playing (blue in HIGdroid,
