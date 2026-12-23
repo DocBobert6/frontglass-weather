@@ -25,7 +25,7 @@ class AllergyIndexTest {
     fun pollen2_isModerate_drivenByPollen() {
         val index = allergyIndex(treeIndex = 2, grassIndex = 0, weedIndex = 0, aqi = 30)
         assertEquals(AllergyLevel.MODERATE, index?.level)
-        assertEquals("DRIVEN BY TREE POLLEN (2 OF 5)", index?.driver)
+        assertEquals("Driven by tree pollen (2 of 5)", index?.driver)
     }
 
     @Test
@@ -33,14 +33,14 @@ class AllergyIndexTest {
         // Grass is the highest count, so it drives the index.
         val index = allergyIndex(treeIndex = 1, grassIndex = 4, weedIndex = 2, aqi = 30)
         assertEquals(AllergyLevel.HIGH, index?.level)
-        assertEquals("DRIVEN BY GRASS POLLEN (4 OF 5)", index?.driver)
+        assertEquals("Driven by grass pollen (4 of 5)", index?.driver)
     }
 
     @Test
     fun pollen5_isVeryHigh() {
         val index = allergyIndex(treeIndex = 0, grassIndex = 0, weedIndex = 5, aqi = 30)
         assertEquals(AllergyLevel.VERY_HIGH, index?.level)
-        assertEquals("DRIVEN BY WEED POLLEN (5 OF 5)", index?.driver)
+        assertEquals("Driven by weed pollen (5 of 5)", index?.driver)
     }
 
     @Test
@@ -48,14 +48,14 @@ class AllergyIndexTest {
         // No pollen data at all: the AQI alone sets the index.
         val index = allergyIndex(null, null, null, 120)
         assertEquals(AllergyLevel.HIGH, index?.level)
-        assertEquals("DRIVEN BY AIR QUALITY (AQI 120)", index?.driver)
+        assertEquals("Driven by air quality (AQI 120)", index?.driver)
     }
 
     @Test
     fun aqiWorseThanPollen_drivenByAqi() {
         val index = allergyIndex(treeIndex = 2, grassIndex = 1, weedIndex = 0, aqi = 180)
         assertEquals(AllergyLevel.VERY_HIGH, index?.level)
-        assertEquals("DRIVEN BY AIR QUALITY (AQI 180)", index?.driver)
+        assertEquals("Driven by air quality (AQI 180)", index?.driver)
     }
 
     @Test
@@ -63,7 +63,7 @@ class AllergyIndexTest {
         // Pollen 3 (HIGH) and AQI 120 (HIGH): pollen wins the tie.
         val index = allergyIndex(treeIndex = 3, grassIndex = 0, weedIndex = 0, aqi = 120)
         assertEquals(AllergyLevel.HIGH, index?.level)
-        assertEquals("DRIVEN BY TREE POLLEN (3 OF 5)", index?.driver)
+        assertEquals("Driven by tree pollen (3 of 5)", index?.driver)
     }
 
     @Test
@@ -72,7 +72,7 @@ class AllergyIndexTest {
         // counts must not drag the index down or invent a value.
         val index = allergyIndex(null, 2, null, 40)
         assertEquals(AllergyLevel.MODERATE, index?.level)
-        assertEquals("DRIVEN BY GRASS POLLEN (2 OF 5)", index?.driver)
+        assertEquals("Driven by grass pollen (2 of 5)", index?.driver)
     }
 
     @Test
@@ -89,7 +89,7 @@ class AllergyIndexTest {
     fun cleanAirAlone_isLow() {
         val index = allergyIndex(null, null, null, 25)
         assertEquals(AllergyLevel.LOW, index?.level)
-        assertEquals("CLEAN AIR", index?.driver)
+        assertEquals("Clean air", index?.driver)
     }
 
     @Test

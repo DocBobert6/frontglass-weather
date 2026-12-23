@@ -34,15 +34,15 @@ class GeocodingParsingTest {
             {
               "id": 4289072,
               "name": "Springfield",
-              "latitude": 38.78284,
-              "longitude": -84.60522,
+              "latitude": 39.7817,
+              "longitude": -89.6501,
               "elevation": 284.0,
               "feature_code": "PPL",
               "country_code": "US",
               "admin1": "Illinois",
               "admin2": "Grant",
               "timezone": "America/New_York",
-              "population": 3848,
+              "population": 114394,
               "postcodes": ["62701"],
               "country": "United States"
             },
@@ -64,7 +64,7 @@ class GeocodingParsingTest {
     """.trimIndent()
 
     private val zippopotam62701Json =
-        """{"post code": "62701", "country": "United States", "country abbreviation": "US", "places": [{"place name": "Springfield", "longitude": "-84.5982", "latitude": "38.7741", "state": "Illinois", "state abbreviation": "IL"}]}"""
+        """{"post code": "62701", "country": "United States", "country abbreviation": "US", "places": [{"place name": "Springfield", "longitude": "-89.6437", "latitude": "39.8017", "state": "Illinois", "state abbreviation": "IL"}]}"""
 
     @Test
     fun testOpenMeteoSpringfieldParsesBothResults() {
@@ -76,11 +76,11 @@ class GeocodingParsingTest {
         assertEquals("Springfield", first.name)
         assertEquals("Illinois", first.stateName)
         assertEquals("United States", first.country)
-        assertEquals(38.78284, first.latitude, 0.00001)
-        assertEquals(-84.60522, first.longitude, 0.00001)
-        assertEquals(3848, first.population)
+        assertEquals(39.7817, first.latitude, 0.00001)
+        assertEquals(-89.6501, first.longitude, 0.00001)
+        assertEquals(114394, first.population)
         assertEquals("Springfield, Illinois", first.placeLine())
-        assertEquals("United States - Pop. 3,848", first.detailLine())
+        assertEquals("United States - Pop. 114,394", first.detailLine())
         // The fuzzy second result is a different town — the picker
         // shows it, it is never silently skipped or auto-picked past.
         assertEquals("Mulberry", results[1].name)
@@ -109,10 +109,10 @@ class GeocodingParsingTest {
         val result = response.toSearchResult()!!
         assertEquals("Springfield", result.name)
         assertEquals("Illinois", result.stateName)
-        assertEquals("KY", result.stateCode)
-        assertEquals("KY", result.storedStateCode())
-        assertEquals(38.7741, result.latitude, 0.0001)
-        assertEquals(-84.5982, result.longitude, 0.0001)
+        assertEquals("IL", result.stateCode)
+        assertEquals("IL", result.storedStateCode())
+        assertEquals(39.8017, result.latitude, 0.0001)
+        assertEquals(-89.6437, result.longitude, 0.0001)
         assertNull("Zippopotam gives no population — none is invented", result.population)
     }
 
@@ -137,8 +137,8 @@ class GeocodingParsingTest {
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "way",
             "osm_id": 119970231,
-            "lat": "38.6789290",
-            "lon": "-84.5973400",
+            "lat": "39.7817000",
+            "lon": "-89.6501000",
             "class": "shop",
             "type": "supermarket",
             "place_rank": 30,
@@ -153,20 +153,20 @@ class GeocodingParsingTest {
               "town": "Springfield",
               "county": "Sangamon County",
               "state": "Illinois",
-              "ISO3166-2-lvl4": "US-KY",
+              "ISO3166-2-lvl4": "US-IL",
               "postcode": "62701",
               "country": "United States",
               "country_code": "us"
             },
-            "boundingbox": ["38.6782077", "38.6794628", "-84.5980901", "-84.5962538"]
+            "boundingbox": ["39.7810000", "39.7824000", "-89.6510000", "-89.6490000"]
           },
           {
             "place_id": 338941519,
             "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
             "osm_type": "node",
             "osm_id": 9178758804,
-            "lat": "38.6792637",
-            "lon": "-84.5965327",
+            "lat": "39.7820000",
+            "lon": "-89.6495000",
             "class": "shop",
             "type": "garden_centre",
             "place_rank": 30,
@@ -181,12 +181,12 @@ class GeocodingParsingTest {
               "town": "Springfield",
               "county": "Sangamon County",
               "state": "Illinois",
-              "ISO3166-2-lvl4": "US-KY",
+              "ISO3166-2-lvl4": "US-IL",
               "postcode": "62701",
               "country": "United States",
               "country_code": "us"
             },
-            "boundingbox": ["38.6792137", "38.6793137", "-84.5965827", "-84.5964827"]
+            "boundingbox": ["39.7819000", "39.7821000", "-89.6496000", "-89.6494000"]
           }
         ]
     """.trimIndent()
@@ -204,11 +204,11 @@ class GeocodingParsingTest {
         val first = results[0]
         assertEquals("the typed address is the stored name", "123 Main St, Springfield, IL", first.name)
         assertEquals("Illinois", first.stateName)
-        assertEquals("KY", first.stateCode)
-        assertEquals("KY", first.storedStateCode())
+        assertEquals("IL", first.stateCode)
+        assertEquals("IL", first.storedStateCode())
         assertEquals("United States", first.country)
-        assertEquals(38.6789290, first.latitude, 0.0000001)
-        assertEquals(-84.5973400, first.longitude, 0.0000001)
+        assertEquals(39.7817, first.latitude, 0.0000001)
+        assertEquals(-89.6501, first.longitude, 0.0000001)
         assertEquals(PlaceSearchSource.NOMINATIM, first.source)
         assertEquals(
             "Example Store, 123, Main Street, Springfield, Sangamon County, Illinois, 62701, United States",

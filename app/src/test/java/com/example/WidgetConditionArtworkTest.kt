@@ -82,7 +82,7 @@ class WidgetFgArtworkTest {
         // static glyphs. The XML carries the marker and the enum names the glyph.
         for (artwork in AppIconArtwork.entries) {
             val xml = drawableXml(artwork)
-            assertTrue("${artwork.widgetDrawableName}: Static glyph marker", xml.contains("Static glyph"))
+            assertTrue("${artwork.widgetDrawableName}: Static glyph marker", xml.contains("Static flat condition glyph"))
             assertTrue("${artwork.widgetDrawableName}: static glyph named", artwork.staticState.isNotBlank())
             assertTrue(
                 "${artwork.widgetDrawableName}: static glyph is named",

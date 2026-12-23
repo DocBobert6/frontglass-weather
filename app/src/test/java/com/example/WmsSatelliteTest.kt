@@ -425,16 +425,16 @@ class WmsSatelliteTest {
 
     @Test fun `satellite cost text formats the real byte count`() {
         // Probed full GetMap sizes: VIS 854,026 B, IR 332,976 B.
-        assertEquals("834 KB PER SWITCH", satelliteCostText(854026L))
-        assertEquals("325.2 KB PER SWITCH", satelliteCostText(332976L))
-        assertEquals("96 B PER SWITCH", satelliteCostText(96L))
-        assertEquals("2.6 MB PER SWITCH", satelliteCostText(2726297L))
+        assertEquals("834 KB per switch", satelliteCostText(854026L))
+        assertEquals("325.2 KB per switch", satelliteCostText(332976L))
+        assertEquals("96 B per switch", satelliteCostText(96L))
+        assertEquals("2.6 MB per switch", satelliteCostText(2726297L))
     }
 
     @Test fun `satellite cost text never hardcodes the old estimates`() {
         // The old text said ABOUT 6 MB / ABOUT 5 MB regardless of reality.
         // A 0-byte fetch must not print 6 MB, and a real fetch must print its own size.
-        assertEquals("0 B PER SWITCH", satelliteCostText(0L))
+        assertEquals("0 B per switch", satelliteCostText(0L))
         assertFalse(satelliteCostText(854026L).contains("6 MB"))
     }
 }

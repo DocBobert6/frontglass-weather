@@ -202,7 +202,7 @@ private fun EmptyAlertsCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "No active watches, warnings, or advisories currently issued for this place BY the national weather service.",
+                text = "No active watches, warnings, or advisories currently issued for this place by the National Weather Service.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = FgTokens.SecondaryLabel,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center

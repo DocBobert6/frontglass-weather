@@ -1222,14 +1222,14 @@ private fun AddPlaceDialog(
     onConfirm: (String, String, Double, Double) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
-    var stateCode by remember { mutableStateOf("KY") }
+    var stateCode by remember { mutableStateOf("") }
     var latStr by remember { mutableStateOf("") }
     var lonStr by remember { mutableStateOf("") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add BY coordinates", color = FgTokens.Label) },
+        title = { Text("Add by coordinates", color = FgTokens.Label) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -1246,7 +1246,7 @@ private fun AddPlaceDialog(
                 OutlinedTextField(
                     value = stateCode,
                     onValueChange = { stateCode = it },
-                    label = { Text("State Code (e.g. KY, OH)") },
+                    label = { Text("State code (e.g. IL, OH)") },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = FgTokens.Label,
                         unfocusedTextColor = FgTokens.Label

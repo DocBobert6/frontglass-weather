@@ -34,7 +34,7 @@ object ProviderEndpoints {
     // a valid User-Agent identifying the app, and a
     // "© OpenStreetMap contributors" line in the picker.
     // Probe-verified 2026-11-17 ("123 Main St, Springfield, IL"
-    // -> Example Store, 38.6789290, -84.5973400).
+    // -> Example Store, 39.7817, -89.6501).
     const val NOMINATIM_BASE_URL = "https://nominatim.openstreetmap.org/"
     const val NOMINATIM_USER_AGENT = "FrontglassWeather/1.0 (https://github.com/DocBobert6/frontglass-weather)"
 

@@ -535,8 +535,8 @@ class FrontglassUnitTest {
     fun testPressureDescriptor_bands() {
         assertEquals("High pressure", pressureDescriptor(102200.0))
         assertEquals("High pressure", pressureDescriptor(103000.0))
-        assertEquals("NEAR AVERAGE", pressureDescriptor(101300.0))
-        assertEquals("NEAR AVERAGE", pressureDescriptor(100500.0))
+        assertEquals("Near average", pressureDescriptor(101300.0))
+        assertEquals("Near average", pressureDescriptor(100500.0))
         assertEquals("Low pressure", pressureDescriptor(100400.0))
         assertEquals("Low pressure", pressureDescriptor(99000.0))
         assertNull(pressureDescriptor(null))
@@ -544,8 +544,8 @@ class FrontglassUnitTest {
 
     @Test
     fun testVisibilityDescriptor_bands() {
-        assertEquals("EXCELLENT", visibilityDescriptor(16000.0))
-        assertEquals("EXCELLENT", visibilityDescriptor(10000.0))
+        assertEquals("Excellent", visibilityDescriptor(16000.0))
+        assertEquals("Excellent", visibilityDescriptor(10000.0))
         assertEquals("GOOD", visibilityDescriptor(8000.0))
         assertEquals("GOOD", visibilityDescriptor(4000.0))
         assertEquals("Moderate", visibilityDescriptor(2000.0))

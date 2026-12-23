@@ -149,7 +149,7 @@ class RadarWidgetFallbackTest {
     @Test
     fun `first failure with no image waits for radar`() {
         assertEquals(
-            "WAITING FOR RADAR",
+            "Waiting for radar",
             radarWidgetEmptyStateLabel(hasFailedBefore = false)
         )
         assertEquals(
@@ -161,7 +161,7 @@ class RadarWidgetFallbackTest {
     @Test
     fun `repeat failure with no image is unavailable`() {
         assertEquals(
-            "RADAR UNAVAILABLE",
+            "Radar unavailable",
             radarWidgetEmptyStateLabel(hasFailedBefore = true)
         )
         assertEquals(

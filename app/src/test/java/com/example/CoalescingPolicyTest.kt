@@ -179,11 +179,11 @@ class CoalescingPolicyTest {
         // The old fixed text said 100 KB for an MRMS loop; the measured
         // 10-frame loop is ~2.6 MB. The text must say the measured number.
         assertEquals(
-            "First load 2.6 MB THEN CACHED",
+            "First load 2.6 MB then cached",
             loopLoadCostText(2726297)
         )
         assertEquals(
-            "First load 160 KB THEN CACHED",
+            "First load 160 KB then cached",
             loopLoadCostText(163840)
         )
     }

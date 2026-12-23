@@ -34,7 +34,7 @@ enum class AllergyLevel(val label: String) {
 
 data class AllergyIndex(
     val level: AllergyLevel,
-    /** What drives the level, e.g. "Driven BY tree pollen (4 of 5)". */
+    /** What drives the level, e.g. "Driven by tree pollen (4 of 5)". */
     val driver: String
 )
 
@@ -59,9 +59,9 @@ fun allergyIndex(
     aqi: Int?
 ): AllergyIndex? {
     val pollen = listOfNotNull(
-        treeIndex?.let { "Tree" to it },
-        grassIndex?.let { "Grass" to it },
-        weedIndex?.let { "Weed" to it }
+        treeIndex?.let { "tree" to it },
+        grassIndex?.let { "grass" to it },
+        weedIndex?.let { "weed" to it }
     )
     val maxPollen = pollen.maxByOrNull { it.second }
     val pollenLvl = maxPollen?.let { pollenLevel(it.second) }
@@ -76,8 +76,8 @@ fun allergyIndex(
             else -> "Clean air"
         }
         pollenLvl != null && (aqiLvl == null || pollenLvl >= aqiLvl) ->
-            "Driven BY ${maxPollen!!.first} pollen (${maxPollen.second} OF 5)"
-        else -> "Driven BY air quality (AQI $aqi)"
+            "Driven by ${maxPollen!!.first} pollen (${maxPollen.second} of 5)"
+        else -> "Driven by air quality (AQI $aqi)"
     }
     return AllergyIndex(level = level, driver = driver)
 }

@@ -154,12 +154,12 @@ class AlertCheckerTest {
                 SavedPlaceEntity(
                     id = "p1",
                     name = "Springfield, IL",
-                    stateCode = "KY",
-                    lat = 38.78,
-                    lon = -84.61,
+                    stateCode = "IL",
+                    lat = 39.78,
+                    lon = -89.65,
                     isPreset = false,
                     isSelected = true,
-                    zoneId = "America/New_York"
+                    zoneId = "America/Chicago"
                 )
             )
         }
@@ -228,9 +228,9 @@ class AlertCheckerTest {
     fun testChecker_noSelectedPlaceNotifiesNothing() = runBlocking {
         db.savedPlaceDao().deletePlace(
             SavedPlaceEntity(
-                id = "p1", name = "Springfield, IL", stateCode = "KY",
-                lat = 38.78, lon = -84.61, isPreset = false, isSelected = true,
-                zoneId = "America/New_York"
+                id = "p1", name = "Springfield, IL", stateCode = "IL",
+                lat = 39.78, lon = -89.65, isPreset = false, isSelected = true,
+                zoneId = "America/Chicago"
             )
         )
         cannedAlerts = listOf(alertFeature("https://api.weather.gov/alerts/a1", "Severe"))

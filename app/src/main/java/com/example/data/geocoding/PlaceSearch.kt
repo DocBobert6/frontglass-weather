@@ -31,7 +31,7 @@ data class PlaceSearchResult(
     val name: String,
     /** Full region name from the provider ("Illinois"). */
     val stateName: String = "",
-    /** Abbreviation when the provider gives one ("KY" — Zippopotam only). */
+    /** Abbreviation when the provider gives one ("IL" — Zippopotam only). */
     val stateCode: String = "",
     val country: String = "",
     val latitude: Double,
@@ -59,7 +59,7 @@ data class PlaceSearchResult(
             .filter { it.isNotBlank() }
             .joinToString(", ")
 
-    /** Picker line 2: "United States - Pop. 3,848". Population only when given. */
+    /** Picker line 2: "United States - Pop. 114,394". Population only when given. */
     fun detailLine(): String {
         val parts = mutableListOf<String>()
         if (country.isNotBlank()) parts.add(country)
@@ -72,7 +72,7 @@ data class PlaceSearchResult(
     fun storedStateCode(): String = stateCode.ifBlank { stateName }
 }
 
-/** "Pop. 3,848", or null when the API gave no population. */
+/** "Pop. 114,394", or null when the API gave no population. */
 fun formatPopulation(population: Int?): String? {
     if (population == null) return null
     return "Pop. ${String.format(Locale.US, "%,d", population)}"

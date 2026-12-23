@@ -366,7 +366,7 @@ object WeatherMappers {
         val source = when (point.source) {
             HourlySource.Nws -> "NWS"
             HourlySource.OpenMeteo -> "OpenMeteo"
-            HourlySource.Unknown -> "Unknown"
+            HourlySource.Unknown -> "UNKNOWN"
         }
         val wmo = point.wmoCode?.let { "wmo=$it" } ?: "wmo=n/a"
         val raw = point.rawShortForecast?.let { " raw=\"$it\"" } ?: ""

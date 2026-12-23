@@ -113,7 +113,7 @@ interface ZippopotamApi {
  * (the provider probe notes (nominatim-address.json,
  * nominatim-whitehouse.json, nominatim-ferguson-details.json):
  * "123 Main St, Springfield, IL" -> Example Store,
- * 38.6789290, -84.5973400; "1600 Pennsylvania Ave NW, Washington, DC"
+ * 39.7817, -89.6501; "1600 Pennsylvania Ave NW, Washington, DC"
  * -> White House, 38.8976387, -77.0365525. `addressdetails=1` returns
  * the structured address (state, ISO3166-2-lvl4, country) so the
  * stored state/country come from fields, never parsed out of
@@ -135,8 +135,8 @@ data class NominatimPlace(
  * stored place name is the typed address ([typedQuery]), with the
  * matched coordinates; the picker shows [displayName] so the user
  * confirms the match is the right spot. The state abbreviation
- * comes from ISO3166-2-lvl4 only when it is a US code ("US-KY" ->
- * "KY"); anything else falls back to the full state name via
+ * comes from ISO3166-2-lvl4 only when it is a US code ("US-IL" ->
+ * "IL"); anything else falls back to the full state name via
  * [PlaceSearchResult.storedStateCode].
  */
 fun NominatimPlace.toSearchResult(typedQuery: String): PlaceSearchResult? {

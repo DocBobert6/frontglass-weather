@@ -206,10 +206,10 @@ class PlaceSearchTest {
         val result = PlaceSearchResult(
             name = "123 Main St, Springfield, IL",
             stateName = "Illinois",
-            stateCode = "KY",
+            stateCode = "IL",
             country = "United States",
-            latitude = 38.6789290,
-            longitude = -84.5973400,
+            latitude = 39.7817,
+            longitude = -89.6501,
             source = PlaceSearchSource.NOMINATIM,
             displayName = "Example Store, 123, Main Street, Springfield, Sangamon County, Illinois, 62701, United States"
         )
@@ -219,7 +219,7 @@ class PlaceSearchTest {
         )
         assertEquals("United States", result.detailLine())
         assertEquals("the typed address is the stored name", "123 Main St, Springfield, IL", result.name)
-        assertEquals("KY", result.storedStateCode())
+        assertEquals("IL", result.storedStateCode())
     }
 
     @Test
@@ -228,9 +228,9 @@ class PlaceSearchTest {
             name = "Springfield",
             stateName = "Illinois",
             country = "United States",
-            latitude = 38.78284,
-            longitude = -84.60522,
-            population = 3848
+            latitude = 39.7817,
+            longitude = -89.6501,
+            population = 114394
         )
         assertEquals("Springfield, Illinois", result.placeLine())
         assertEquals(
@@ -246,9 +246,9 @@ class PlaceSearchTest {
             name = "Springfield",
             stateName = "Illinois",
             country = "United States",
-            latitude = 38.78284,
-            longitude = -84.60522,
-            population = 3848
+            latitude = 39.7817,
+            longitude = -89.6501,
+            population = 114394
         )
         assertEquals("Springfield, Illinois", result.placeLine())
     }
@@ -258,10 +258,10 @@ class PlaceSearchTest {
         val result = PlaceSearchResult(
             name = "Springfield",
             stateName = "",
-            stateCode = "KY",
+            stateCode = "IL",
             country = "United States",
-            latitude = 38.7741,
-            longitude = -84.5982
+            latitude = 39.8017,
+            longitude = -89.6437
         )
         assertEquals("Springfield, IL", result.placeLine())
     }
@@ -272,11 +272,11 @@ class PlaceSearchTest {
             name = "Springfield",
             stateName = "Illinois",
             country = "United States",
-            latitude = 38.78284,
-            longitude = -84.60522,
-            population = 3848
+            latitude = 39.7817,
+            longitude = -89.6501,
+            population = 114394
         )
-        assertEquals("United States - Pop. 3,848", withPop.detailLine())
+        assertEquals("United States - Pop. 114,394", withPop.detailLine())
         val withoutPop = withPop.copy(population = null)
         assertEquals("United States", withoutPop.detailLine())
     }
@@ -286,19 +286,19 @@ class PlaceSearchTest {
         val zippopotam = PlaceSearchResult(
             name = "Springfield",
             stateName = "Illinois",
-            stateCode = "KY",
+            stateCode = "IL",
             country = "United States",
-            latitude = 38.7741,
-            longitude = -84.5982
+            latitude = 39.8017,
+            longitude = -89.6437
         )
-        assertEquals("KY", zippopotam.storedStateCode())
+        assertEquals("IL", zippopotam.storedStateCode())
         val openMeteo = zippopotam.copy(stateCode = "")
         assertEquals("Open-Meteo gives no abbreviation — the region name is stored", "Illinois", openMeteo.storedStateCode())
     }
 
     @Test
     fun testFormatPopulation() {
-        assertEquals("Pop. 3,848", formatPopulation(3848))
+        assertEquals("Pop. 114,394", formatPopulation(114394))
         assertEquals("Pop. 8,865,000", formatPopulation(8865000))
         assertNull("no population is never invented", formatPopulation(null))
     }

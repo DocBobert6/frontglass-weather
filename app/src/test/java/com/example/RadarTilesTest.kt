@@ -145,12 +145,12 @@ class RadarTilesTest {
     @Test
     fun testRadarFrameLabel_glyphSafeCharsOnly() {
         // Labels render in the Inter face: no en/em dash or
-        // ellipsis — only A-Z, 0-9 and spaces, over the full range.
+        // ellipsis — only letters, digits and spaces, over the full range.
         val now = java.time.Instant.parse("2026-11-10T01:00:00Z")
         val labels = (-48 * 60..48 * 60 step 15).map { radarFrameLabel(now.plusSeconds(it * 60L), now) }
         assertTrue(labels.isNotEmpty())
         for (label in labels) {
-            assertTrue(label, label.matches(Regex("^[A-Z0-9 ]+$")))
+            assertTrue(label, label.matches(Regex("^[A-Za-z0-9 ]+$")))
         }
     }
 

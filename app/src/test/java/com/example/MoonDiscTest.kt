@@ -228,9 +228,9 @@ class MoonDiscTest {
 
     @Test
     fun phaseDatesRenderAsMonthAndDay() {
-        assertEquals("DEC 17", formatPhaseDate(LocalDate.of(2026, 12, 17)))
-        assertEquals("DEC 23", formatPhaseDate(LocalDate.of(2026, 12, 23)))
-        assertEquals("DEC 30", formatPhaseDate(LocalDate.of(2026, 12, 30)))
-        assertEquals("JAN 7", formatPhaseDate(LocalDate.of(2027, 1, 7)))
+        assertEquals("Dec 17", formatPhaseDate(LocalDate.of(2026, 12, 17)))
+        assertEquals("Dec 23", formatPhaseDate(LocalDate.of(2026, 12, 23)))
+        assertEquals("Dec 30", formatPhaseDate(LocalDate.of(2026, 12, 30)))
+        assertEquals("Jan 7", formatPhaseDate(LocalDate.of(2027, 1, 7)))
     }
 }

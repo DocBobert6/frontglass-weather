@@ -84,7 +84,7 @@ class FutureRadarTailTest {
         assertTrue(result.capped)
         assertTrue(result.playableFrames.isEmpty())
         assertNull(result.lastServedValidTime)
-        assertEquals("NO FORECAST FRAMES AVAILABLE", result.endNote)
+        assertEquals("No forecast frames available", result.endNote)
         assertEquals(2, result.droppedCount)
         assertEquals(0, result.firstFailedIndex)
     }
