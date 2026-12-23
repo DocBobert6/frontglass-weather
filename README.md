@@ -1,6 +1,6 @@
 # Frontglass Weather
 
-Frontglass Weather 1.0.3 (versionCode 4, package `app.frontglass.weather`)
+Frontglass Weather 1.0.4 (versionCode 5, package `app.frontglass.weather`)
 is an Android weather app with five tabs — Forecast, Radar, Alerts, Air
 Quality, and Settings — three home-screen widgets, and light and dark
 appearance. The release APK is arm64-only.
@@ -70,15 +70,22 @@ Open-Meteo remains Europe-only. Settings can turn the lookup off.
 
 The Android status and navigation bars hide while the app is in use
 (swipe from the edge reveals them temporarily); the header pill and
-tab capsule use the freed space, and a battery indicator in the
-header replaces the hidden system readout. This is a named deviation
-from HIGdroid's "Android owns status/nav bars" rule, at the owner's
-direction. A ticker pill floats above the tab capsule with facts
-from the loaded weather only (visibility, pressure, wind, dew
-point), scrolling as a marquee; with Reduce Motion it rotates
-statically every six seconds. Its space is always reserved in the
-scroll padding, so content never hides under it. The main widget
-has no ticker.
+tab capsule use the freed space. This is a named deviation from
+HIGdroid's "Android owns status/nav bars" rule, at the owner's
+direction. The header carries the music toggle on every tab and a
+battery indicator that replaces the hidden system readout: percent
+beside an iOS-style battery whose fill is black in light mode and
+white in dark, red at 20 percent or below, and yellow in Low Power
+(Android Battery Saver). While charging the fill turns cyan with a
+soft band of light sweeping through it; Reduce Motion keeps the
+cyan fill static. A small ticker pill sits in the bottom-right
+corner above the tab capsule, showing one fact at a time from the
+loaded weather only (visibility, pressure, wind, dew point): it
+pops in, holds, fades out, and the next fact follows. With Reduce
+Motion it crossfades without the pop. Its space is always reserved
+in the scroll padding, so content never hides under it. The main
+widget has no ticker. The radar control card is compact so more of
+the map stays visible, with a one-line dBZ legend.
 
 ## Settings and accessibility
 

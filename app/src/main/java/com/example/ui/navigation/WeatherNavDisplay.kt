@@ -1,5 +1,9 @@
 package com.example.ui.navigation
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
@@ -11,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,12 +26,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -39,10 +44,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -62,11 +78,17 @@ import com.example.ui.designsystem.FgIcons
 import com.example.ui.designsystem.FgShapes
 import com.example.ui.designsystem.FgTokens
 import com.example.ui.designsystem.LocalBackdrop
-import com.example.ui.designsystem.TICKER_ROTATE_MS
+import com.example.ui.designsystem.BatteryFillKind
+import com.example.ui.designsystem.TICKER_FADE_OUT_MS
+import com.example.ui.designsystem.TICKER_GAP_MS
+import com.example.ui.designsystem.TICKER_HOLD_MS
+import com.example.ui.designsystem.TICKER_POP_IN_MS
 import com.example.ui.designsystem.TickerMode
+import com.example.ui.designsystem.batteryFillKind
 import com.example.ui.designsystem.batteryLabel
 import com.example.ui.designsystem.batteryState
 import com.example.ui.designsystem.buildTickerItems
+import com.example.ui.designsystem.contentTopPaddingDp
 import com.example.ui.designsystem.tickerMode
 import com.example.ui.designsystem.NavPillItem
 import com.example.ui.designsystem.glassSurface
@@ -81,6 +103,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 enum class ScreenDestination(val label: String, val icon: ImageVector) {
     Home("Forecast", FgIcons.Sun),
@@ -93,11 +116,13 @@ enum class ScreenDestination(val label: String, val icon: ImageVector) {
 /**
  * The Frontglass shell (HIGdroid): opaque grouped content scrolling under
  * floating Liquid Glass chrome — a 52dp header pill (mark, tab title,
- * clock/date, music toggle), the 56dp tab capsule, and a glass side
- * rail on wide screens. Same five tabs, same order, same destinations
- * and Alerts badge. Sun & Moon is pushed from the Forecast summary
- * (back affordance, header title "Sun & Moon"); the Air Quality tab is
- * air quality only. Ticker pill floats above the tab capsule (1.0.3).
+ * music toggle on every tab, battery, clock/date), the 56dp tab
+ * capsule, and a glass side rail on wide screens. Same five tabs,
+ * same order, same destinations and Alerts badge. Sun & Moon is
+ * pushed from the Forecast summary (back affordance, header title
+ * "Sun & Moon"); the Air Quality tab is air quality only. The ticker
+ * is a small bottom-right corner pill above the tab capsule (1.0.4):
+ * one fact pops in, holds, fades out, and the next pops in.
  */
 @Composable
 fun WeatherNavDisplay(
@@ -154,6 +179,19 @@ fun WeatherNavDisplay(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize().background(FgTokens.Background)) {
         val isWideScreen = maxWidth >= 600.dp
+        // The header pill is pushed down by the display-cutout top
+        // inset plus its 6dp vertical padding; the content must clear
+        // the same inset or the header covers the place chips (the
+        // 1.0.3 bug Robert photographed). contentTopPaddingDp is the
+        // tested arithmetic: cutout + 6 + header height + 12 gap.
+        val density = LocalDensity.current
+        val cutoutTopDp = with(density) {
+            WindowInsets.displayCutout.getTop(density).toDp()
+        }
+        val contentTopPadding = contentTopPaddingDp(
+            cutoutTopDp = cutoutTopDp.value,
+            headerHeightDp = FgBars.headerHeight.value
+        ).dp
         // Content layer: recorded as the glass backdrop. It pads for the
         // header pill at the top and the side rail on wide screens;
         // screens reserve their own bottom clearance (FgBars).
@@ -164,7 +202,7 @@ fun WeatherNavDisplay(
                 .background(FgTokens.Background)
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                 .padding(
-                    top = FgBars.headerHeight + 12.dp,
+                    top = contentTopPadding,
                     start = if (isWideScreen) FgBars.railWidth + 12.dp else 0.dp
                 )
         ) {
@@ -214,6 +252,7 @@ fun WeatherNavDisplay(
                 place = selectedPlace ?: weatherState?.place,
                 musicEnabled = musicEnabled,
                 onToggleMusic = onToggleMusic,
+                reduceMotion = reduceMotion,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
@@ -224,13 +263,18 @@ fun WeatherNavDisplay(
                     buildTickerItems(weatherState, viewModel.getUnitFormatter())
                 }
                 if (wideTickerItems.isNotEmpty()) {
+                    // Same small bottom-right corner pill as the phone
+                    // layout; no capsule to clear on wide screens, and
+                    // the rail is on the left, so it anchors to the
+                    // bottom margin. On Radar it sits below the radar
+                    // card, which reserves this space (see the phone
+                    // branch), so the two never overlap.
                     TickerPill(
                         items = wideTickerItems,
                         reduceMotion = reduceMotion,
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
+                            .align(Alignment.BottomEnd)
                             .padding(
-                                start = FgBars.railWidth + 24.dp,
                                 end = 16.dp,
                                 bottom = FgBars.capsuleBottomMargin
                             )
@@ -246,12 +290,22 @@ fun WeatherNavDisplay(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
-                        .padding(start = 12.dp, top = FgBars.headerHeight + 18.dp, bottom = 12.dp)
+                        .padding(
+                            start = 12.dp,
+                            // Clear the header pill, cutout inset
+                            // included, same as the content layer.
+                            top = cutoutTopDp + FgBars.headerHeight + 18.dp,
+                            bottom = 12.dp
+                        )
                 )
             } else {
-                // Ticker pill (1.0.3) floats above the tab capsule
-                // with a clear gap; FgBars.contentBottomPadding
-                // always reserves its space so content scrolls clear.
+                // Corner ticker pill (1.0.4): small, bottom-right,
+                // above the tab capsule with a clear gap;
+                // FgBars.contentBottomPadding always reserves its
+                // space so content scrolls clear. On Radar the radar
+                // card's bottom padding (12dp + contentBottomPadding)
+                // leaves this slot free below the card, so the pill
+                // never covers the radar controls.
                 val tickerItems = remember(weatherState, useMetric) {
                     buildTickerItems(weatherState, viewModel.getUnitFormatter())
                 }
@@ -260,9 +314,8 @@ fun WeatherNavDisplay(
                         items = tickerItems,
                         reduceMotion = reduceMotion,
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
+                            .align(Alignment.BottomEnd)
                             .padding(
-                                start = 16.dp,
                                 end = 16.dp,
                                 bottom = FgBars.capsuleBottomMargin + FgBars.barHeight + FgBars.tickerGap
                             )
@@ -360,7 +413,19 @@ private fun GlassRail(
     }
 }
 
-/** Header pill: mark, tab title, music toggle (Forecast), live clock/date. */
+/**
+ * The music toggle is present in the header on every tab and on the
+ * pushed Sun & Moon screen (Robert, 1.0.4: "Music icon should still
+ * be there" — it was Forecast-only in 1.0.3, so it vanished on
+ * Radar). Pure and unit-tested so no tab can lose it again; the
+ * title ellipsizes first if width gets tight, never the toggle.
+ */
+internal fun headerShowsMusic(
+    destination: ScreenDestination,
+    showSunMoon: Boolean
+): Boolean = true
+
+/** Header pill: mark, tab title, music toggle, battery, live clock/date. */
 @Composable
 private fun GlassHeader(
     destination: ScreenDestination,
@@ -369,6 +434,7 @@ private fun GlassHeader(
     place: Place?,
     musicEnabled: Boolean = false,
     onToggleMusic: () -> Unit = {},
+    reduceMotion: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val zoneId = remember(place?.zoneId) {
@@ -379,11 +445,11 @@ private fun GlassHeader(
             .fillMaxWidth()
             .height(FgBars.headerHeight)
             .glassSurface(shape = FgShapes.pill)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (showSunMoon) {
-            IconButton(onClick = onBackFromSunMoon) {
+            IconButton(onClick = onBackFromSunMoon, modifier = Modifier.size(44.dp)) {
                 Icon(
                     imageVector = FgIcons.ChevronLeft,
                     contentDescription = "Back to Forecast",
@@ -395,7 +461,7 @@ private fun GlassHeader(
             Image(
                 painter = painterResource(R.drawable.ic_frontglass_mark),
                 contentDescription = "Frontglass Weather",
-                modifier = Modifier.size(30.dp)
+                modifier = Modifier.size(28.dp)
             )
         }
         Text(
@@ -407,10 +473,10 @@ private fun GlassHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 10.dp, end = 8.dp)
+                .padding(start = 8.dp, end = 4.dp)
         )
-        if (destination == ScreenDestination.Home && !showSunMoon) {
-            IconButton(onClick = onToggleMusic) {
+        if (headerShowsMusic(destination, showSunMoon)) {
+            IconButton(onClick = onToggleMusic, modifier = Modifier.size(44.dp)) {
                 Icon(
                     // One glyph; blue only while playing, secondary when off.
                     imageVector = FgIcons.MusicNote,
@@ -420,105 +486,212 @@ private fun GlassHeader(
                 )
             }
         }
-        BatteryIndicator()
+        BatteryIndicator(reduceMotion = reduceMotion)
         GlassClock(zoneId = zoneId)
     }
 }
 
 /**
- * Header battery indicator (1.0.3): replaces the hidden system
- * battery readout while immersive chrome hides the status bar.
- * Reads ACTION_BATTERY_CHANGED (sticky) and updates on change —
- * no polling. Quiet HIG style: small outline, fill by level,
- * tabular percent, bolt while charging.
+ * Header battery indicator: replaces the hidden system battery
+ * readout while immersive chrome hides the status bar. Shape and
+ * colors follow Robert's iOS reference (1.0.4): a solid rounded
+ * body on a light gray track with a small nub, fill proportional
+ * to the percent — label color normally, red at 20 percent or
+ * below, yellow in Low Power Mode. While charging the fill is
+ * Otto Launcher's cyan with its soft band of light sweeping left
+ * to right through the fill (1500ms per sweep, linear restart,
+ * 16ms steps, only while charging; Reduce Motion keeps the cyan
+ * fill static). No bolt glyph: cyan plus pulse is the charging
+ * signal, and the accessibility label carries it in words.
+ * Updates from ACTION_BATTERY_CHANGED and
+ * ACTION_POWER_SAVE_MODE_CHANGED — no polling.
  */
 @Composable
-private fun BatteryIndicator() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var battery by remember { mutableStateOf<com.example.ui.designsystem.BatteryState?>(null) }
-    androidx.compose.runtime.DisposableEffect(context) {
-        fun read(intent: android.content.Intent?) {
+private fun BatteryIndicator(reduceMotion: Boolean) {
+    val context = LocalContext.current
+    val powerManager = remember(context) {
+        context.getSystemService(android.content.Context.POWER_SERVICE)
+            as? android.os.PowerManager
+    }
+    var battery by remember {
+        mutableStateOf<com.example.ui.designsystem.BatteryState?>(null)
+    }
+    var powerSave by remember {
+        mutableStateOf(powerManager?.isPowerSaveMode ?: false)
+    }
+    DisposableEffect(context) {
+        fun readBattery(intent: android.content.Intent?) {
             if (intent == null) return
             battery = batteryState(
                 level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1),
                 scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1),
-                status = intent.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1)
+                status = intent.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1),
+                powerSave = powerManager?.isPowerSaveMode ?: false
             )
         }
-        val receiver = object : android.content.BroadcastReceiver() {
+        val batteryReceiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context?, intent: android.content.Intent?) {
-                read(intent)
+                readBattery(intent)
+            }
+        }
+        val powerSaveReceiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context?, intent: android.content.Intent?) {
+                powerSave = powerManager?.isPowerSaveMode ?: false
             }
         }
         val sticky = context.registerReceiver(
-            receiver,
+            batteryReceiver,
             android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
         )
-        read(sticky)
-        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+        context.registerReceiver(
+            powerSaveReceiver,
+            android.content.IntentFilter(
+                android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED
+            )
+        )
+        powerSave = powerManager?.isPowerSaveMode ?: false
+        readBattery(sticky)
+        onDispose {
+            runCatching { context.unregisterReceiver(batteryReceiver) }
+            runCatching { context.unregisterReceiver(powerSaveReceiver) }
+        }
     }
+    // Otto's shimmer driver: a 16ms accumulator sweeping 0 to 1
+    // over 1500ms, one-way restart, running only while charging.
+    // Declared before the null-battery return so hook order never
+    // depends on whether the first broadcast has arrived.
+    val chargingPulse = battery?.charging == true && !reduceMotion
+    var shimmer by remember { mutableStateOf(0f) }
+    LaunchedEffect(chargingPulse) {
+        if (chargingPulse) {
+            var phase = 0f
+            while (true) {
+                delay(16L)
+                phase = (phase + 16f / 1500f) % 1f
+                shimmer = phase
+            }
+        } else {
+            shimmer = 0f
+        }
+    }
+
     val state = battery ?: return
+    // The live Low Power state always wins over the value captured
+    // when the last battery broadcast arrived.
+    val displayState = state.copy(powerSave = powerSave)
+    val kind = batteryFillKind(displayState)
+
+    val fillColor = when (kind) {
+        BatteryFillKind.NORMAL -> FgTokens.Label
+        BatteryFillKind.LOW -> FgTokens.SystemRed
+        BatteryFillKind.LOW_POWER -> FgTokens.SystemYellow
+        // Otto Launcher's charging cyan, winning over every other
+        // fill color while plugged in.
+        BatteryFillKind.CHARGING -> Color(0xFF00BCD4)
+    }
+    val trackColor = FgTokens.PanelLight
+    val nubColor = FgTokens.SecondaryLabel
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .padding(end = 10.dp)
-            .semantics { contentDescription = batteryLabel(state) }
+            .padding(end = 8.dp)
+            .semantics { contentDescription = batteryLabel(displayState) }
     ) {
-        if (state.charging) {
-            Icon(
-                imageVector = FgIcons.Bolt,
-                contentDescription = null,
-                tint = FgTokens.SystemGreen,
-                modifier = Modifier.size(14.dp)
-            )
-        }
         Text(
-            text = "${state.percent}%",
+            text = "${displayState.percent}%",
             style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
             fontWeight = FontWeight.SemiBold,
-            color = if (state.percent <= 20 && !state.charging) {
+            // Red percent only for the low state; yellow percent
+            // text would be unreadable, so Low Power keeps the
+            // label color and lets the yellow fill speak.
+            color = if (kind == BatteryFillKind.LOW) {
                 FgTokens.SystemRed
             } else {
                 FgTokens.Label
             }
         )
         Spacer(modifier = Modifier.width(4.dp))
-        // Battery outline with level fill and nub.
-        Box(
-            modifier = Modifier
-                .width(25.dp)
-                .height(12.dp)
-                .background(FgTokens.PanelLight, FgShapes.pill)
-                .padding(1.5.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(state.percent / 100f)
-                    .background(
-                        when {
-                            state.charging -> FgTokens.SystemGreen
-                            state.percent <= 20 -> FgTokens.SystemRed
-                            else -> FgTokens.Label
-                        },
-                        FgShapes.pill
-                    )
+        Canvas(modifier = Modifier.size(width = 33.dp, height = 15.dp)) {
+            val bodyWidth = 30.dp.toPx()
+            val bodyHeight = size.height
+            val corner = 4.5.dp.toPx()
+            // Light gray track filling the whole body, then the nub.
+            drawRoundRect(
+                color = trackColor,
+                topLeft = Offset.Zero,
+                size = Size(bodyWidth, bodyHeight),
+                cornerRadius = CornerRadius(corner, corner)
             )
+            val nubWidth = 2.5.dp.toPx()
+            val nubHeight = 5.5.dp.toPx()
+            drawRoundRect(
+                color = nubColor,
+                topLeft = Offset(
+                    bodyWidth + 0.5.dp.toPx(),
+                    (bodyHeight - nubHeight) / 2f
+                ),
+                size = Size(nubWidth, nubHeight),
+                cornerRadius = CornerRadius(nubWidth / 2f, nubWidth / 2f)
+            )
+            // Solid fill clipped to the body's rounded rect, so the
+            // left corners stay round, the leading edge is square
+            // mid-charge, and the right corners round at 100%.
+            val fillWidth = bodyWidth * displayState.percent / 100f
+            if (fillWidth > 0f) {
+                val bodyPath = Path().apply {
+                    addRoundRect(
+                        RoundRect(
+                            left = 0f,
+                            top = 0f,
+                            right = bodyWidth,
+                            bottom = bodyHeight,
+                            cornerRadius = CornerRadius(corner, corner)
+                        )
+                    )
+                }
+                clipPath(bodyPath) {
+                    drawRect(
+                        color = fillColor,
+                        topLeft = Offset.Zero,
+                        size = Size(fillWidth, bodyHeight)
+                    )
+                    if (chargingPulse) {
+                        // Otto's band: about 4dp wide, white at 0.55
+                        // alpha in the middle fading to transparent
+                        // at both edges, sweeping left to right
+                        // through the fill only.
+                        val bandWidth = 4.dp.toPx()
+                        val bandCenter =
+                            -bandWidth + shimmer * (fillWidth + 2f * bandWidth)
+                        val bandLeft = bandCenter - bandWidth / 2f
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = 0.55f),
+                                    Color.Transparent
+                                ),
+                                startX = bandLeft,
+                                endX = bandLeft + bandWidth
+                            ),
+                            topLeft = Offset(bandLeft, 0f),
+                            size = Size(bandWidth, bodyHeight)
+                        )
+                    }
+                }
+            }
         }
-        Box(
-            modifier = Modifier
-                .width(2.dp)
-                .height(6.dp)
-                .background(FgTokens.SecondaryLabel, FgShapes.pill)
-        )
     }
 }
 
 /**
- * Ticker pill (1.0.3): floating Liquid Glass pill above the tab
- * capsule, facts from loaded weather only, text scrolling as a
- * marquee with faded edges. Reduce Motion: static fact rotating on
- * the old 6-second cadence. Empty facts = no pill (caller checks).
+ * Corner ticker pill (1.0.4, Robert's direction): a small glass
+ * pill in the bottom-right corner showing one fact at a time. It
+ * pops in (scale from 0.8 with a fade), holds, fades out, and the
+ * next fact pops in. Reduce Motion crossfades only, no scale. A
+ * single fact pops in once and stays; empty facts mean no pill
+ * (the caller checks, and this returns early as a guard).
  */
 @Composable
 private fun TickerPill(
@@ -527,84 +700,74 @@ private fun TickerPill(
     modifier: Modifier = Modifier
 ) {
     val mode = tickerMode(reduceMotion)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(FgBars.tickerHeight)
-            .glassSurface(shape = FgShapes.pill)
-            .padding(horizontal = 16.dp)
-            .testTag("ticker_pill"),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        when (mode) {
-            TickerMode.ROTATE_STATIC -> {
-                var index by remember(items) { mutableStateOf(0) }
-                LaunchedEffect(items) {
-                    while (items.size > 1) {
-                        delay(TICKER_ROTATE_MS)
-                        index = (index + 1) % items.size
-                    }
-                }
-                Text(
-                    text = items.getOrNull(index) ?: items.first(),
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
-                    color = FgTokens.Label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+    var index by remember(items) { mutableStateOf(0) }
+    val alpha = remember { Animatable(0f) }
+    val scale = remember { Animatable(0.8f) }
+
+    LaunchedEffect(items, mode) {
+        index = 0
+        while (true) {
+            alpha.snapTo(0f)
+            scale.snapTo(if (mode == TickerMode.POP_CYCLE) 0.8f else 1f)
+            val fadeIn = launch {
+                alpha.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(
+                        durationMillis = TICKER_POP_IN_MS.toInt(),
+                        easing = FastOutSlowInEasing
+                    )
                 )
             }
-            TickerMode.MARQUEE -> {
-                val joined = remember(items) { items.joinToString("   •   ") }
-                MarqueeText(joined)
+            if (mode == TickerMode.POP_CYCLE) {
+                scale.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(
+                        durationMillis = TICKER_POP_IN_MS.toInt(),
+                        easing = FastOutSlowInEasing
+                    )
+                )
             }
+            fadeIn.join()
+            if (items.size <= 1) break
+            delay(TICKER_HOLD_MS)
+            alpha.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(
+                    durationMillis = TICKER_FADE_OUT_MS.toInt(),
+                    easing = FastOutSlowInEasing
+                )
+            )
+            delay(TICKER_GAP_MS)
+            index = (index + 1) % items.size
         }
     }
-}
 
-@Composable
-private fun MarqueeText(text: String) {
-    // Two copies side by side, translated by one copy width in a
-    // linear loop; edges fade via a gradient mask drawn over the
-    // pill's glass (alpha gradient in the background colour is
-    // wrong over glass, so the text itself fades with a brush).
-    var textWidthPx by remember(text) { mutableStateOf(0f) }
-    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "ticker")
-    val offset by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = if (textWidthPx > 0f) -textWidthPx else 0f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(
-                durationMillis = if (textWidthPx > 0f) {
-                    (textWidthPx / 60f * 1000f).toInt().coerceAtLeast(4000)
-                } else {
-                    4000
-                },
-                easing = androidx.compose.animation.core.LinearEasing
-            ),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
-        ),
-        label = "tickerOffset"
-    )
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.graphicsLayer { translationX = offset }
-        ) {
-            Text(
-                text = "$text   •   ",
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
-                color = FgTokens.Label,
-                maxLines = 1,
-                softWrap = false,
-                onTextLayout = { textWidthPx = it.size.width.toFloat() }
-            )
-            Text(
-                text = "$text   •   ",
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
-                color = FgTokens.Label,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
+    if (items.isEmpty()) return
+
+    Box(
+        modifier = modifier
+            .widthIn(max = 248.dp)
+            .height(FgBars.tickerHeight)
+            .graphicsLayer {
+                this.alpha = alpha.value
+                scaleX = scale.value
+                scaleY = scale.value
+                // Pop out of the bottom-right corner it lives in.
+                transformOrigin = TransformOrigin(1f, 0.5f)
+            }
+            .glassSurface(shape = FgShapes.pill)
+            .padding(horizontal = 14.dp)
+            .testTag("ticker_pill"),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = items.getOrNull(index) ?: items.first(),
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
+            color = FgTokens.Label,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

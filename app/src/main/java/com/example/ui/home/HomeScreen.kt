@@ -62,6 +62,7 @@ import com.example.data.mapper.WeatherMappers
 import com.example.data.mapper.pressureDescriptor
 import com.example.data.mapper.UvCardState
 import com.example.data.mapper.dailyConditionLabel
+import com.example.data.mapper.popPercentText
 import com.example.data.mapper.uvCardState
 import com.example.data.mapper.visibilityDescriptor
 import com.example.domain.model.AlertSeverity
@@ -863,25 +864,23 @@ private fun HourlyForecastCard(
                                 color = FgTokens.Label
                             )
                             Spacer(modifier = Modifier.height(4.dp))
-                            // Rain % whenever there is any chance (not only
-                            // above 10%). 0% is clutter, so it stays hidden.
-                            if (pop != null && pop > 0) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = FgIcons.Drop,
-                                        contentDescription = "Rain chance",
-                                        tint = FgColors.PopBlue,
-                                        modifier = Modifier.size(10.dp)
-                                    )
-                                    Text(
-                                        text = "$pop%",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontFamily = InterFamily),
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = FgColors.PopBlue
-                                    )
-                                }
-                            } else {
-                                Text(text = " ", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp))
+                            // Rain % always shown, 0% included (1.0.4):
+                            // a blank spot under a clear hour reads as
+                            // missing data, same defect as the 14-day
+                            // rows. Missing value renders as 0%.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = FgIcons.Drop,
+                                    contentDescription = "Rain chance",
+                                    tint = FgColors.PopBlue,
+                                    modifier = Modifier.size(10.dp)
+                                )
+                                Text(
+                                    text = popPercentText(pop),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontFamily = InterFamily),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = FgColors.PopBlue
+                                )
                             }
                         }
                     }
@@ -941,19 +940,22 @@ private fun DailyForecastCard(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 50.dp)
+                            .padding(start = 56.dp)
                             .height(0.5.dp)
                             .background(FgTokens.Border)
                     )
                 }
-                // Fixed column grid (1.0.3, Robert's 1.0.2 screenshot):
-                // day 50 | icon 28 | pop 36 (reserved even when dry,
-                // right-aligned) | condition flexible with 6dp start
-                // padding so the pop never touches the word | amount
-                // 48 (reserved even when dry; "1.30 in" fits whole,
-                // unit never clipped) | lo 34 | hi 34, tabular and
-                // right-aligned. Every row shares the same x for
-                // every column; the day label never wraps.
+                // Fixed column grid (1.0.4): day 56 (widened from 46
+                // after Robert's 1.0.3 screenshot clipped "Thu 24") |
+                // icon 27 | pop 33 (always rendered, "0%" included,
+                // right-aligned) | condition flexible with 4dp start
+                // and 2dp end padding | amount 52 (reserved even
+                // when dry; "1.30 in" fits whole) | lo 31 | hi 31,
+                // tabular and right-aligned. The trims pay for the
+                // wider day column exactly, so the condition column
+                // keeps its 1.0.3 width (see DailyShortCodes). Every
+                // row shares the same x for every column; the day
+                // label never wraps.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -967,23 +969,23 @@ private fun DailyForecastCard(
                         color = FgTokens.Label,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(46.dp)
+                        modifier = Modifier.width(56.dp)
                     )
                     FgConditionIcon(
                         condition = displayCondition,
                         isDaytime = if (index == 0) isDaytimeNow else true,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(27.dp),
                         contentDescription = displayCondition.displayName
                     )
                     Text(
-                        text = if (pop > 0) "$pop%" else "",
+                        text = popPercentText(pop),
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFamily),
                         fontWeight = FontWeight.SemiBold,
                         color = FgColors.PopBlue,
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(34.dp)
+                        modifier = Modifier.width(33.dp)
                     )
                     Text(
                         text = dailyConditionLabel(displayCondition, screenWidthDp),
@@ -993,7 +995,7 @@ private fun DailyForecastCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(start = 6.dp, end = 4.dp)
+                            .padding(start = 4.dp, end = 2.dp)
                     )
                     Text(
                         text = amountText,
@@ -1002,7 +1004,7 @@ private fun DailyForecastCard(
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(54.dp)
+                        modifier = Modifier.width(52.dp)
                     )
                     Text(
                         text = lo,
@@ -1011,7 +1013,7 @@ private fun DailyForecastCard(
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(32.dp)
+                        modifier = Modifier.width(31.dp)
                     )
                     Text(
                         text = hi,
@@ -1021,7 +1023,7 @@ private fun DailyForecastCard(
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(32.dp)
+                        modifier = Modifier.width(31.dp)
                     )
                 }
             }

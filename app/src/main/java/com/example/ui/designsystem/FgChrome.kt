@@ -7,7 +7,8 @@ import com.example.domain.model.FullWeatherState
 
 /**
  * Immersive chrome, header battery, and ticker-pill decisions
- * (1.0.3, Robert's direction 2026-12-23). Pure functions so unit
+ * (1.0.3, Robert's direction 2026-12-23; battery shape, corner
+ * ticker pill, and header inset reworked 1.0.4). Pure functions so unit
  * tests cover the formatting and mode selection; the composables
  * and window calls live in MainActivity / WeatherNavDisplay.
  *
@@ -21,43 +22,116 @@ import com.example.domain.model.FullWeatherState
 /** Hide system bars except in multi-window, where the system owns layout. */
 fun shouldHideSystemBars(isInMultiWindowMode: Boolean): Boolean = !isInMultiWindowMode
 
-data class BatteryState(val percent: Int, val charging: Boolean)
+data class BatteryState(
+    val percent: Int,
+    val charging: Boolean,
+    val powerSave: Boolean = false
+)
+
+/** Which color family the battery fill uses (iOS reference, 1.0.4). */
+enum class BatteryFillKind {
+    /** Label color (black in light mode, white in dark). */
+    NORMAL,
+
+    /** System red at 20 percent or below. */
+    LOW,
+
+    /** System yellow while Low Power Mode is on. */
+    LOW_POWER,
+
+    /** Otto cyan with the sweeping shimmer band while charging. */
+    CHARGING
+}
+
+/**
+ * Fill precedence: charging wins over everything (Otto's rule, so
+ * the cyan pulse is never masked), then Low Power yellow over the
+ * low-battery red (the iOS rule), then red at 20 percent or below.
+ */
+fun batteryFillKind(state: BatteryState): BatteryFillKind = when {
+    state.charging -> BatteryFillKind.CHARGING
+    state.powerSave -> BatteryFillKind.LOW_POWER
+    state.percent <= 20 -> BatteryFillKind.LOW
+    else -> BatteryFillKind.NORMAL
+}
 
 /**
  * Battery percent from ACTION_BATTERY_CHANGED extras; null when the
  * level/scale are missing or invalid — never a decorative number.
  */
-fun batteryState(level: Int, scale: Int, status: Int): BatteryState? {
+fun batteryState(
+    level: Int,
+    scale: Int,
+    status: Int,
+    powerSave: Boolean = false
+): BatteryState? {
     if (level < 0 || scale <= 0) return null
     val percent = (level * 100 / scale).coerceIn(0, 100)
     // BatteryManager.BATTERY_STATUS_CHARGING = 2, _FULL = 5.
     val charging = status == 2 || status == 5
-    return BatteryState(percent, charging)
+    return BatteryState(percent, charging, powerSave)
 }
 
-fun batteryLabel(state: BatteryState): String =
-    if (state.charging) "Battery ${state.percent} percent, charging"
-    else "Battery ${state.percent} percent"
+fun batteryLabel(state: BatteryState): String {
+    val base = "Battery ${state.percent} percent"
+    return when {
+        state.charging && state.powerSave -> "$base, charging, low power"
+        state.charging -> "$base, charging"
+        state.powerSave -> "$base, low power"
+        else -> base
+    }
+}
 
+/**
+ * Top padding the scrolling content needs so the floating header
+ * pill never covers it (1.0.4 fix: the header is pushed down by the
+ * display-cutout top inset and its 6dp vertical padding, and the
+ * content must clear both, plus the 52dp header and a 12dp gap).
+ * Pure arithmetic so the inset math is unit-tested; the composable
+ * feeds it the real cutout inset and FgBars.headerHeight.
+ */
+fun contentTopPaddingDp(
+    cutoutTopDp: Float,
+    headerHeightDp: Float = 52f,
+    headerVerticalPaddingDp: Float = 6f,
+    gapDp: Float = 12f
+): Float = cutoutTopDp + headerVerticalPaddingDp + headerHeightDp + gapDp
+
+/**
+ * Corner ticker pill motion (1.0.4, Robert's direction): a small
+ * pill in the bottom-right corner shows one fact at a time — it
+ * pops in, holds, fades out, and the next fact pops in. The old
+ * full-width marquee is gone.
+ */
 enum class TickerMode {
-    /** Scrolling marquee text. */
-    MARQUEE,
+    /** Pop in (scale + fade), hold, fade out, next fact. */
+    POP_CYCLE,
 
-    /** Reduce Motion: static fact, rotating on the 6-second cadence. */
-    ROTATE_STATIC
+    /** Reduce Motion: crossfade only, no scale. */
+    CROSSFADE
 }
 
 fun tickerMode(reduceMotion: Boolean): TickerMode =
-    if (reduceMotion) TickerMode.ROTATE_STATIC else TickerMode.MARQUEE
+    if (reduceMotion) TickerMode.CROSSFADE else TickerMode.POP_CYCLE
 
-/** Old Aura cadence for the static rotation. */
-const val TICKER_ROTATE_MS: Long = 6_000L
+/** How long one ticker fact stays fully visible, in milliseconds. */
+const val TICKER_HOLD_MS: Long = 4_500L
+
+/** Ticker fade-out duration, in milliseconds. */
+const val TICKER_FADE_OUT_MS: Long = 300L
+
+/** Empty gap between one fact fading out and the next popping in. */
+const val TICKER_GAP_MS: Long = 350L
+
+/** Ticker pop-in / crossfade-in duration, in milliseconds. */
+const val TICKER_POP_IN_MS: Long = 300L
 
 /**
  * Ticker facts from the loaded weather only (Aura's set: visibility,
  * barometric pressure, wind, dew point). A missing fact is skipped,
  * never invented; no loaded weather means an empty list and no
- * pill. Sentence case for the iOS pill (Aura shouted in caps).
+ * pill. Sentence case for the small corner pill (Aura shouted in
+ * caps); labels stay short so the pill stays small.
  * Humidity stays out: it already lives in the detail grid.
  */
 fun buildTickerItems(state: FullWeatherState?, unitFormatter: UnitFormatter): List<String> =
@@ -75,7 +149,7 @@ fun buildTickerItems(
     }
     current.pressurePa?.let {
         val desc = pressureDescriptor(it)?.let { d -> " ($d)" } ?: ""
-        items.add("Barometric pressure: ${unitFormatter.formatPressure(it)}$desc")
+        items.add("Pressure: ${unitFormatter.formatPressure(it)}$desc")
     }
     current.windMs?.let {
         items.add("Wind: ${unitFormatter.formatWindSpeed(it)}")

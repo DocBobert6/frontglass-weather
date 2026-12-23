@@ -70,7 +70,58 @@ import org.maplibre.android.maps.MapView
  * just its status/source footnote card.
  */
 
-/** Layers the engine screen offers. */
+/**
+ * Compact bottom-card metrics (1.0.4, Robert: "the bottom radar
+ * track bar can be more compact, covering less radar"). Pure
+ * numbers so the card height and legend fit are unit-tested.
+ * Before: 12dp vertical padding, 38dp segmented, 10dp row gaps,
+ * and a legend that overflowed and stacked "Snow" vertically on
+ * device, for roughly 204dp as photographed (166dp nominal).
+ * After: about 138dp, every control still reachable — the pause
+ * disc keeps its 44dp touch target.
+ */
+internal object RadarCardMetrics {
+    const val verticalPaddingDp: Float = 8f
+    const val horizontalPaddingDp: Float = 12f
+    const val segmentedHeightDp: Float = 32f
+    const val transportRowDp: Float = 44f
+    const val legendRowDp: Float = 14f
+    const val footnoteRowDp: Float = 14f
+    const val rowGapDp: Float = 6f
+
+    /** Estimated card height with segmented, transport, legend, footnote. */
+    fun estimatedHeightDp(): Float =
+        2 * verticalPaddingDp + segmentedHeightDp + transportRowDp +
+            legendRowDp + footnoteRowDp + 3 * rowGapDp
+}
+
+/** Legend labels, ranges only; must match FgColors.RadarLegend. */
+internal val RADAR_LEGEND_LABELS: List<String> =
+    listOf("5\u201320", "20\u201335", "35\u201350", "50\u201365", "Snow")
+
+/**
+ * Estimated one-line legend width in dp: the "dBZ" caption plus
+ * each chip (7dp) and label at a conservative 6.2dp per character
+ * for 10sp Inter, 3dp chip-to-label gaps, and at least 6dp
+ * between items.
+ */
+internal fun radarLegendEstimatedWidthDp(): Float {
+    val charDp = 6.2f
+    val captionDp = "dBZ".length * charDp
+    val itemsDp = RADAR_LEGEND_LABELS.sumOf { label ->
+        (7f + 3f + label.length * charDp).toDouble()
+    }.toFloat()
+    val gapsDp = RADAR_LEGEND_LABELS.size * 6f
+    return captionDp + itemsDp + gapsDp
+}
+
+/** Legend row width available inside the card at [screenWidthDp]. */
+internal fun radarLegendAvailableWidthDp(screenWidthDp: Float): Float =
+    screenWidthDp - 32f - 2 * RadarCardMetrics.horizontalPaddingDp
+
+/**
+ * Layers the engine screen offers.
+ */
 enum class EngineLayer {
     Radar,
     SatelliteVis,
@@ -206,11 +257,14 @@ fun RadarEngineScreen(
                 .padding(
                     start = 16.dp,
                     end = 16.dp,
-                    bottom = 12.dp + FgBars.contentBottomPadding()
+                    // 4dp above the reserved ticker/capsule space:
+                    // the corner ticker pill lives in that reserved
+                    // slot below the card, never over it.
+                    bottom = 4.dp + FgBars.contentBottomPadding()
                 )
                 .glassSurface(shape = FgShapes.medium)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (unavailableText != null) {
                 Row(
@@ -256,34 +310,54 @@ fun RadarEngineScreen(
                     options = listOf("Live", "In 6h", "In 24h", "In 48h"),
                     selectedIndex = selectedRange.ordinal,
                     onSelect = { onSelectRange(EngineRange.entries[it]) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    height = RadarCardMetrics.segmentedHeightDp.dp
                 )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    GlassIconButton(
-                        onClick = onPlayPause,
-                        enabled = playEnabled,
-                        containerColor = FgTokens.Accent,
-                        size = 44.dp
+                    // 36dp visual disc inside a 44dp touch target:
+                    // smaller on the map, still easy to hit.
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .clickable(enabled = playEnabled) { onPlayPause() },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = if (isPlaying) FgIcons.Pause else FgIcons.Play,
-                            contentDescription = if (isPlaying) "Pause" else "Play",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(
+                                    if (playEnabled) {
+                                        FgTokens.Accent
+                                    } else {
+                                        FgTokens.Accent.copy(alpha = 0.4f)
+                                    },
+                                    CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isPlaying) FgIcons.Pause else FgIcons.Play,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                     Text(
                         text = currentFrame?.label ?: emptyFrameLabel,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall
+                            .copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.SemiBold,
                         color = FgTokens.Label,
                         maxLines = 1,
-                        modifier = Modifier.width(64.dp)
+                        softWrap = false,
+                        modifier = Modifier.width(56.dp)
                     )
                     Slider(
                         state = sliderState,
@@ -309,7 +383,7 @@ fun RadarEngineScreen(
                         thumb = {
                             Box(
                                 modifier = Modifier
-                                    .size(28.dp)
+                                    .size(24.dp)
                                     .shadow(elevation = 3.dp, shape = CircleShape, clip = false)
                                     .background(color = Color.White, shape = CircleShape)
                                     .border(0.5.dp, FgTokens.Border, CircleShape)
@@ -329,13 +403,21 @@ fun RadarEngineScreen(
                     )
                     Text(
                         text = frames.lastOrNull()?.label ?: "-",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            fontFeatureSettings = "tnum"
+                        ),
                         color = FgTokens.SecondaryLabel,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
-                // dBZ legend as a quiet row inside the card.
+                // dBZ legend as one quiet line inside the card.
+                // Ranges only and softWrap off (1.0.4): the wordy
+                // labels overflowed and stacked "Snow" letter by
+                // letter on Robert's phone. Width model and labels
+                // are unit-tested at 360dp and 411dp.
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -343,22 +425,27 @@ fun RadarEngineScreen(
                 ) {
                     Text(
                         text = "dBZ",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall
+                            .copy(fontSize = 10.sp),
                         fontWeight = FontWeight.SemiBold,
-                        color = FgTokens.SecondaryLabel
+                        color = FgTokens.SecondaryLabel,
+                        maxLines = 1,
+                        softWrap = false
                     )
                     for ((label, color) in FgColors.RadarLegend) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Surface(
                                 color = color,
                                 shape = CircleShape,
-                                modifier = Modifier.size(8.dp)
+                                modifier = Modifier.size(7.dp)
                             ) {}
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(3.dp))
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = FgTokens.SecondaryLabel
+                                color = FgTokens.SecondaryLabel,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -379,10 +466,15 @@ fun RadarEngineScreen(
                 }
             }
             if (footnote.isNotEmpty()) {
+                // 11sp footer; the clear-air caveat stays fully
+                // readable (wraps to two lines on narrow screens
+                // rather than ellipsizing away).
                 Text(
                     text = footnote,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall
+                        .copy(fontSize = 11.sp, lineHeight = 14.sp),
                     color = FgTokens.SecondaryLabel,
+                    maxLines = 2,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -421,7 +513,7 @@ private fun IosSliderTrack(fraction: Float, frameCount: Int) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(28.dp),
+            .height(24.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         Box(

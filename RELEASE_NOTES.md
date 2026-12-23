@@ -1,14 +1,15 @@
-# Frontglass Weather 1.0.3
+# Frontglass Weather 1.0.4
 
 ## New features
 
-- Local pollen and mold counts: the Air Quality tab now shows measured tree, grass, and weed pollen and mold from the nearest local counting station that publishes its own data, when one is within 75 miles of your place — with the station name, distance, and count date always shown, and weekend counts labelled with their date instead of as today's. The registry starts with St. Louis County, Missouri and Canton, Ohio. Where no station is in range, the app says so plainly rather than showing a distant or modelled number as local. Settings gains a Local pollen & mold counts toggle, and Diagnostics reports the nearest station and count date.
-- Immersive chrome: the Android status and navigation bars now hide while the app is in use (swipe from the edge to reveal them temporarily), the header and tab capsule use the freed space, and a battery indicator next to the music icon replaces the hidden system readout, with charging state.
-- The ticker is back as a floating glass pill above the tab capsule, scrolling facts from the loaded weather (visibility, pressure, wind, dew point). With Reduce Motion it rotates statically every six seconds. Its space is always reserved, so content scrolls clear of it.
+- Battery indicator rebuilt to the iOS reference: percent beside a proper battery shape whose fill is black in light mode and white in dark, turns red at 20 percent or below, and yellow in Low Power (Android Battery Saver). While charging, the fill turns blue with a soft pulse of light sweeping through it. The music toggle is now in the header on every tab.
+- The ticker is now a small pill in the bottom-right corner: one fact at a time pops in, holds, fades out, and the next follows. With Reduce Motion it crossfades gently instead.
 
 ## Improvements
 
-- 14-day outlook rebuilt on a fixed column grid: day, icon, precip chance, condition, amount, low, and high line up on every row; the precip amount shows its unit in full ("0.22 in", never clipped); dry days keep their reserved columns; condition icons share one optical size and centre line; separators are inset consistently.
+- The header no longer covers the place chips; content clears the header and the display cutout on every tab.
+- 14-day outlook: every row now shows its precip chance, including 0% on clear days, and day labels render whole. The hourly strip shows 0% the same way.
+- Radar controls are compact, covering much less of the map: slimmer range selector, smaller pause button, tighter scrubber, and a one-line dBZ legend that no longer wraps.
 
 ## Bug fixes
 

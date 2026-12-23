@@ -70,6 +70,11 @@ object FgColors {
      * representative reflectivity, for the current appearance.
      * Snow is the pale blue-white variant used when a source flags
      * frozen precipitation.
+     * Labels are ranges only (1.0.4): the wordy labels overflowed
+     * the legend row and stacked "Snow" letter by letter on
+     * Robert's phone; ascending dBZ ranges keep the meaning clear
+     * in one line. Must match RADAR_LEGEND_LABELS in
+     * MapLibreRadarScreen, whose width model is unit-tested.
      */
     val RadarLegend: List<Pair<String, Color>>
         get() {
@@ -78,10 +83,10 @@ object FgColors {
                 Color(com.example.ui.radar.engine.radarPaletteArgb(dbz, dark, snow))
                     .copy(alpha = 1f)
             return listOf(
-                "Light 5-20" to chip(12f),
-                "Moderate 20-35" to chip(27f),
-                "Heavy 35-50" to chip(42f),
-                "Severe 50-65" to chip(57f),
+                "5\u201320" to chip(12f),
+                "20\u201335" to chip(27f),
+                "35\u201350" to chip(42f),
+                "50\u201365" to chip(57f),
                 "Snow" to chip(20f, snow = true),
             )
         }

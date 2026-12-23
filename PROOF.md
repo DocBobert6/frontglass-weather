@@ -1,6 +1,6 @@
 # Frontglass Weather proof
 
-Version 1.0.3, versionCode 4, package `app.frontglass.weather`.
+Version 1.0.4, versionCode 5, package `app.frontglass.weather`.
 
 ## Stack mapping
 
@@ -66,6 +66,10 @@ and in-app update check are carried over. Appearance replaces the old
 radar effect setting; no retro element carries over. The ticker
 returned in 1.0.3 as a floating glass pill at Robert's direction
 (superseding its 1.0.1 removal; the main widget still has no
-ticker), Sun & Moon is a pushed screen, and the radar/regional
+ticker) and became a small bottom-right corner pill in 1.0.4,
+popping one fact in at a time. The header battery follows the iOS
+reference (label-colour fill, red at or below 20 percent, yellow
+in Low Power — mapped to Android Battery Saver — and a cyan
+charging sweep); the music toggle is present on every tab, Sun & Moon is a pushed screen, and the radar/regional
 basemaps follow appearance. Map label type remains Esri's baked raster
 reference type (see README ceilings).

@@ -204,12 +204,13 @@ fun PillSegmentedControl(
     options: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    height: Dp = 38.dp
 ) {
     val haptics = LocalHapticFeedback.current
     Row(
         modifier = modifier
-            .height(38.dp)
+            .height(height)
             .glassSurface(
                 shape = FgShapes.pill,
                 tint = if (FgTokens.dark) Color(0xD93A3A3C) else Color(0xD9E5E5EA)
