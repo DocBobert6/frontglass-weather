@@ -11,9 +11,9 @@ import com.example.domain.model.WeatherCondition
  * fixed grid, after Robert's 1.0.2 device screenshot showed the amount
  * unit clipped to "ir", the pop touching the condition word, and the
  * condition column wandering): screen width - 32 list padding - 24
- * card padding - 50 day - 28 icon - 36 pop - 6 condition start
- * padding - 48 amount - 34 lo - 34 hi - 4 end padding = screen -
- * 296dp. That is 115dp at 411dp (every full name fits) and 64dp at
+ * card padding - 46 day - 28 icon - 34 pop - 6 condition start
+ * padding - 54 amount - 32 lo - 32 hi - 4 end padding = screen -
+ * 292dp. That is 119dp at 411dp (every full name fits) and 68dp at
  * 360dp (long names fall back to short codes).
  * Pure Kotlin.
  */
@@ -29,13 +29,13 @@ fun estimatedConditionTextWidthDp(text: String): Float =
 fun dailyConditionColumnWidthDp(screenWidthDp: Float): Float {
     val listSidePaddingDp = 32f // LazyColumn contentPadding, 16dp each side
     val cardHorizontalPaddingDp = 24f // FgCard Column, 12dp each side
-    val dayColumnDp = 50f
+    val dayColumnDp = 46f
     val iconColumnDp = 28f
-    val popColumnDp = 36f
+    val popColumnDp = 34f
     val conditionStartPaddingDp = 6f
-    val amountColumnDp = 48f
-    val loColumnDp = 34f
-    val hiColumnDp = 34f
+    val amountColumnDp = 54f
+    val loColumnDp = 32f
+    val hiColumnDp = 32f
     val conditionEndPaddingDp = 4f
     return screenWidthDp - listSidePaddingDp - cardHorizontalPaddingDp -
         dayColumnDp - iconColumnDp - popColumnDp - conditionStartPaddingDp -

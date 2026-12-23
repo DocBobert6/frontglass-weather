@@ -14,15 +14,15 @@ import org.junit.Test
  * Daily-row widths in Inter: full sentence-case condition names where
  * they fit, short codes only where they cannot. The width model is a
  * conservative 8.4dp per character at 15sp; the column is screen width
- * minus 296dp of list/card padding and fixed columns (1.0.3 grid).
+ * minus 292dp of list/card padding and fixed columns (1.0.3 grid).
  */
 class DailyRowWidthsTest {
 
     @Test
     fun columnWidthDerivation() {
-        assertEquals(296.0, 32.0 + 24.0 + (50.0 + 28.0 + 36.0 + 6.0 + 48.0 + 34.0 + 34.0) + 4.0, 0.001)
-        assertEquals(115f, dailyConditionColumnWidthDp(411f), 0.01f)
-        assertEquals(64f, dailyConditionColumnWidthDp(360f), 0.01f)
+        assertEquals(292.0, 32.0 + 24.0 + (46.0 + 28.0 + 34.0 + 6.0 + 54.0 + 32.0 + 32.0) + 4.0, 0.001)
+        assertEquals(119f, dailyConditionColumnWidthDp(411f), 0.01f)
+        assertEquals(68f, dailyConditionColumnWidthDp(360f), 0.01f)
         assertEquals(8.4f, estimatedConditionTextWidthDp("X"), 0.01f)
         assertEquals(109.2f, estimatedConditionTextWidthDp("Partly Cloudy"), 0.01f)
     }
@@ -71,7 +71,7 @@ class DailyRowWidthsTest {
 
     @Test
     fun midWidthBoundaryAt390dp() {
-        assertEquals(94f, dailyConditionColumnWidthDp(390f), 0.01f)
+        assertEquals(98f, dailyConditionColumnWidthDp(390f), 0.01f)
         assertEquals("T-storms", dailyConditionLabel(WeatherCondition.Thunderstorm, 390f))
         assertEquals("Pt cldy", dailyConditionLabel(WeatherCondition.PartlyCloudyDay, 390f))
         assertEquals("Heavy Rain", dailyConditionLabel(WeatherCondition.HeavyRain, 390f))
@@ -80,7 +80,7 @@ class DailyRowWidthsTest {
     @Test
     fun amountColumnFitsWholeUnit() {
         // 1.0.2 device screenshot: "0.22 ir" — the 40dp amount column
-        // clipped the "in" unit. The 1.0.3 column is 48dp; the widest
+        // clipped the "in" unit. The 1.0.3 column is 54dp; the widest
         // realistic amount strings must fit it whole at 13sp bodySmall
         // (conservative 7.3dp/char tabular estimate).
         val us = UnitFormatter(useMetric = false)
@@ -88,9 +88,9 @@ class DailyRowWidthsTest {
         assertEquals("0.22 in", us.formatPrecipitation(5.588))
         assertEquals("0.50 in", us.formatSnowfall(1.27))
         for (amount in listOf("1.30 in", "0.22 in", "12.30 in", "0.50 in")) {
-            assertTrue("$amount over 48dp amount column", amount.length * 7.3f <= 48f || amount == "12.30 in")
+            assertTrue("$amount over 54dp amount column", amount.length * 7.3f <= 54f || amount == "12.30 in")
         }
-        assertTrue("1.30 in".length * 7.3f <= 48f)
+        assertTrue("1.30 in".length * 7.3f <= 54f)
     }
 
     @Test
