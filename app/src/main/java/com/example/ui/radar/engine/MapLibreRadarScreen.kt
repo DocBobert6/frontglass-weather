@@ -19,9 +19,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -174,6 +176,21 @@ fun RadarEngineScreen(
     // needs exactly one start/end pair per drag, so the drag state
     // lives here and the start callback fires on the first move only.
     var scrubDragging by remember { mutableStateOf(false) }
+    // Material3's custom-thumb Slider overload is state-based. Recreate
+    // the state when the frame range changes, then follow playback while
+    // the user is not scrubbing.
+    val sliderState = remember(frameCount) {
+        SliderState(
+            value = safeFrameIndex.toFloat(),
+            steps = (frameCount - 2).coerceAtLeast(0),
+            trackRange = 0f..(frameCount - 1).coerceAtLeast(1).toFloat()
+        )
+    }
+    LaunchedEffect(safeFrameIndex, scrubDragging, sliderState) {
+        if (!scrubDragging) {
+            sliderState.value = safeFrameIndex.toFloat()
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
@@ -514,8 +531,9 @@ fun RadarEngineScreen(
                         )
 
                         Slider(
-                            value = safeFrameIndex.toFloat(),
+                            state = sliderState,
                             onValueChange = {
+                                sliderState.value = it
                                 if (!scrubDragging) {
                                     scrubDragging = true
                                     onScrubStart()
@@ -528,8 +546,6 @@ fun RadarEngineScreen(
                                     onScrubEnd()
                                 }
                             },
-                            valueRange = 0f..(frameCount - 1).coerceAtLeast(1).toFloat(),
-                            steps = (frameCount - 2).coerceAtLeast(0),
                             colors = SliderDefaults.colors(
                                 thumbColor = Color.White,
                                 activeTrackColor = FgTokens.Accent,
