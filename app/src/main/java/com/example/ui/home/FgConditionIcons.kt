@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -711,10 +712,26 @@ fun FgConditionIcon(
     contentDescription: String? = null
 ) {
     val icon = remember(condition, isDaytime) { getWeatherIcon(condition, isDaytime) }
+    // Optical-size normalization (1.0.3, Robert's 1.0.2 screenshot):
+    // the sun's filled disc + rays fill their viewport and read much
+    // larger than the cloud glyphs at the same box size, and the
+    // partly glyph reads small with its sun riding high. Scale each
+    // glyph inside its (unchanged) layout box so every condition sits
+    // at the same optical size on a common centre line.
+    val opticalScale = when (condition) {
+        WeatherCondition.ClearDay, WeatherCondition.Unknown ->
+            if (isDaytime) 0.84f else 0.92f
+        WeatherCondition.ClearNight -> 0.92f
+        WeatherCondition.PartlyCloudyDay, WeatherCondition.PartlyCloudyNight -> 1.06f
+        else -> 1.0f
+    }
     Icon(
         imageVector = icon,
         contentDescription = contentDescription,
         tint = Color.Unspecified,
-        modifier = modifier
+        modifier = modifier.graphicsLayer {
+            scaleX = opticalScale
+            scaleY = opticalScale
+        }
     )
 }

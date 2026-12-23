@@ -38,6 +38,11 @@ object ProviderEndpoints {
     const val NOMINATIM_BASE_URL = "https://nominatim.openstreetmap.org/"
     const val NOMINATIM_USER_AGENT = "FrontglassWeather/1.0 (https://github.com/DocBobert6/frontglass-weather)"
 
+    // Ground-truth pollen stations (1.0.3): local health departments
+    // publishing their own measured counts. Requests identify the
+    // app, same as Nominatim; counts are cached for hours.
+    const val APP_USER_AGENT = "FrontglassWeather/1.0 (https://github.com/DocBobert6/frontglass-weather)"
+
     // AQI comes from Open-Meteo Air Quality (modelled, not station
     // observations). There is no keyed provider: Tomorrow.io and
     // AirNow were removed (2026-11-10 audit build D) — their free

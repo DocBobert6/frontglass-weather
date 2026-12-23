@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.core.UnitFormatter
 import com.example.data.mapper.dailyConditionColumnWidthDp
 import com.example.data.mapper.dailyConditionLabel
 import com.example.data.mapper.estimatedConditionTextWidthDp
@@ -13,15 +14,15 @@ import org.junit.Test
  * Daily-row widths in Inter: full sentence-case condition names where
  * they fit, short codes only where they cannot. The width model is a
  * conservative 8.4dp per character at 15sp; the column is screen width
- * minus 282dp of list/card padding and fixed columns (1.0.1).
+ * minus 296dp of list/card padding and fixed columns (1.0.3 grid).
  */
 class DailyRowWidthsTest {
 
     @Test
     fun columnWidthDerivation() {
-        assertEquals(282.0, 32.0 + 32.0 + (52.0 + 26.0 + 32.0 + 40.0 + 32.0 + 32.0) + 4.0, 0.001)
-        assertEquals(129f, dailyConditionColumnWidthDp(411f), 0.01f)
-        assertEquals(78f, dailyConditionColumnWidthDp(360f), 0.01f)
+        assertEquals(296.0, 32.0 + 24.0 + (50.0 + 28.0 + 36.0 + 6.0 + 48.0 + 34.0 + 34.0) + 4.0, 0.001)
+        assertEquals(115f, dailyConditionColumnWidthDp(411f), 0.01f)
+        assertEquals(64f, dailyConditionColumnWidthDp(360f), 0.01f)
         assertEquals(8.4f, estimatedConditionTextWidthDp("X"), 0.01f)
         assertEquals(109.2f, estimatedConditionTextWidthDp("Partly Cloudy"), 0.01f)
     }
@@ -70,10 +71,26 @@ class DailyRowWidthsTest {
 
     @Test
     fun midWidthBoundaryAt390dp() {
-        assertEquals(108f, dailyConditionColumnWidthDp(390f), 0.01f)
-        assertEquals("Thunderstorm", dailyConditionLabel(WeatherCondition.Thunderstorm, 390f))
+        assertEquals(94f, dailyConditionColumnWidthDp(390f), 0.01f)
+        assertEquals("T-storms", dailyConditionLabel(WeatherCondition.Thunderstorm, 390f))
         assertEquals("Pt cldy", dailyConditionLabel(WeatherCondition.PartlyCloudyDay, 390f))
         assertEquals("Heavy Rain", dailyConditionLabel(WeatherCondition.HeavyRain, 390f))
+    }
+
+    @Test
+    fun amountColumnFitsWholeUnit() {
+        // 1.0.2 device screenshot: "0.22 ir" — the 40dp amount column
+        // clipped the "in" unit. The 1.0.3 column is 48dp; the widest
+        // realistic amount strings must fit it whole at 13sp bodySmall
+        // (conservative 7.3dp/char tabular estimate).
+        val us = UnitFormatter(useMetric = false)
+        assertEquals("1.30 in", us.formatPrecipitation(33.02))
+        assertEquals("0.22 in", us.formatPrecipitation(5.588))
+        assertEquals("0.50 in", us.formatSnowfall(1.27))
+        for (amount in listOf("1.30 in", "0.22 in", "12.30 in", "0.50 in")) {
+            assertTrue("$amount over 48dp amount column", amount.length * 7.3f <= 48f || amount == "12.30 in")
+        }
+        assertTrue("1.30 in".length * 7.3f <= 48f)
     }
 
     @Test

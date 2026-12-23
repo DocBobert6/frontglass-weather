@@ -7,12 +7,14 @@ import com.example.domain.model.WeatherCondition
  * wherever it fits the condition column, else a short code. Width model
  * for Inter at 15sp bodyMedium: a conservative 8.4dp per character
  * (Inter averages about 0.55em; spaces count full, so the estimate
- * overstates). Column budget must match DailyForecastCard (1.0.1
- * fixed columns): screen width - 32 list padding - 32 card padding -
- * 52 day - 26 icon - 32 pop - 40 amount - 32 lo - 32 hi - 4 end
- * padding = screen - 282dp. That is 129dp at 411dp (every full name
- * fits) and 78dp at 360dp (long names fall back to short codes, and
- * the widest code at 67.2dp still fits).
+ * overstates). Column budget must match DailyForecastCard (1.0.3
+ * fixed grid, after Robert's 1.0.2 device screenshot showed the amount
+ * unit clipped to "ir", the pop touching the condition word, and the
+ * condition column wandering): screen width - 32 list padding - 24
+ * card padding - 50 day - 28 icon - 36 pop - 6 condition start
+ * padding - 48 amount - 34 lo - 34 hi - 4 end padding = screen -
+ * 296dp. That is 115dp at 411dp (every full name fits) and 64dp at
+ * 360dp (long names fall back to short codes).
  * Pure Kotlin.
  */
 
@@ -26,17 +28,18 @@ fun estimatedConditionTextWidthDp(text: String): Float =
 /** Width of the daily-row condition column for a screen [screenWidthDp] wide, in dp. */
 fun dailyConditionColumnWidthDp(screenWidthDp: Float): Float {
     val listSidePaddingDp = 32f // LazyColumn contentPadding, 16dp each side
-    val cardHorizontalPaddingDp = 32f // FgCard Column, 16dp each side
-    val dayColumnDp = 52f
-    val iconColumnDp = 26f
-    val popColumnDp = 32f
-    val amountColumnDp = 40f
-    val loColumnDp = 32f
-    val hiColumnDp = 32f
+    val cardHorizontalPaddingDp = 24f // FgCard Column, 12dp each side
+    val dayColumnDp = 50f
+    val iconColumnDp = 28f
+    val popColumnDp = 36f
+    val conditionStartPaddingDp = 6f
+    val amountColumnDp = 48f
+    val loColumnDp = 34f
+    val hiColumnDp = 34f
     val conditionEndPaddingDp = 4f
     return screenWidthDp - listSidePaddingDp - cardHorizontalPaddingDp -
-        dayColumnDp - iconColumnDp - popColumnDp - amountColumnDp -
-        loColumnDp - hiColumnDp - conditionEndPaddingDp
+        dayColumnDp - iconColumnDp - popColumnDp - conditionStartPaddingDp -
+        amountColumnDp - loColumnDp - hiColumnDp - conditionEndPaddingDp
 }
 
 /** Full display name when it fits the column, else the short code. */

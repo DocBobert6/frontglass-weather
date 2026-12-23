@@ -9,6 +9,11 @@ import com.example.data.geocoding.GeocodingRepository
 import com.example.data.geocoding.PlaceSearchResult
 import com.example.data.geocoding.PlaceSearchUiState
 import com.example.data.geocoding.debounceMsFor
+import com.example.data.pollen.GroundTruthState
+import com.example.data.pollen.PollenDiagnostics
+import com.example.data.pollen.PollenRepository
+import com.example.data.pollen.nearestStation
+import com.example.data.pollen.nearestStationAnyDistance
 import com.example.data.repo.WeatherRepository
 import com.example.data.settings.SettingsManager
 import com.example.data.work.AlertScheduler
@@ -82,6 +87,57 @@ class WeatherViewModel(
     val radarSmoothing: StateFlow<Boolean> = settingsManager.radarSmoothingFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+    /** Ground-truth pollen lookup toggle (1.0.3): on by default. */
+    val groundTruthPollen: StateFlow<Boolean> = settingsManager.groundTruthPollenFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    /**
+     * Measured pollen/mold from the nearest local counting station
+     * (1.0.3), or the honest fallback state. Null before the first
+     * lookup for a place. Re-runs on place change and refresh; the
+     * repository cache keeps station requests polite.
+     */
+    private val _groundTruth = MutableStateFlow<GroundTruthState?>(null)
+    val groundTruth = _groundTruth.asStateFlow()
+    private val pollenRepository = PollenRepository()
+    private var pollenJob: Job? = null
+
+    private fun startGroundTruthLookup(place: Place?) {
+        pollenJob?.cancel()
+        if (place == null) {
+            _groundTruth.value = null
+            return
+        }
+        pollenJob = viewModelScope.launch {
+            val enabled = settingsManager.groundTruthPollenFlow.first()
+            if (!enabled) {
+                _groundTruth.value = GroundTruthState.Disabled
+                PollenDiagnostics.record(GroundTruthState.Disabled)
+                return@launch
+            }
+            val nearest = nearestStation(place.point.lat, place.point.lon)
+            if (nearest == null) {
+                val state = GroundTruthState.NoStationInRange(
+                    nearestStationAnyDistance(place.point.lat, place.point.lon)
+                )
+                _groundTruth.value = state
+                PollenDiagnostics.record(state)
+                return@launch
+            }
+            // Keep a previous measured count for the same station on
+            // screen while re-checking; otherwise show Loading.
+            val previous = _groundTruth.value
+            if (previous !is GroundTruthState.Measured ||
+                previous.nearest.station.id != nearest.station.id
+            ) {
+                _groundTruth.value = GroundTruthState.Loading(nearest)
+            }
+            val state = pollenRepository.lookup(place.point.lat, place.point.lon, enabled = true)
+            _groundTruth.value = state
+            PollenDiagnostics.record(state)
+        }
+    }
+
     /** 3.1 alert notifications toggle (Settings): off by default. */
     val alertsEnabled: StateFlow<Boolean> = settingsManager.alertsEnabledFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
@@ -110,6 +166,7 @@ class WeatherViewModel(
             } else {
                 weatherRepository.clearWeather()
             }
+            startGroundTruthLookup(place)
             syncAlertWork()
         }
         startRegionalLoad()
@@ -163,6 +220,7 @@ class WeatherViewModel(
             } else {
                 weatherRepository.clearWeather()
             }
+            startGroundTruthLookup(place)
         }
     }
 
@@ -170,6 +228,7 @@ class WeatherViewModel(
         viewModelScope.launch {
             weatherRepository.selectPlace(placeId)
             _selectedPlace.value = weatherRepository.getSelectedPlace()
+            startGroundTruthLookup(_selectedPlace.value)
             syncAlertWork()
         }
     }
@@ -178,6 +237,7 @@ class WeatherViewModel(
         viewModelScope.launch {
             val place = weatherRepository.addCustomPlace(name, stateCode, lat, lon)
             _selectedPlace.value = place
+            startGroundTruthLookup(place)
             syncAlertWork()
         }
     }
@@ -250,6 +310,7 @@ class WeatherViewModel(
         viewModelScope.launch {
             weatherRepository.removePlace(placeId)
             _selectedPlace.value = weatherRepository.getSelectedPlace()
+            startGroundTruthLookup(_selectedPlace.value)
             syncAlertWork()
         }
     }
@@ -290,6 +351,13 @@ class WeatherViewModel(
     }
     fun setRadarSmoothing(enabled: Boolean) {
         viewModelScope.launch { settingsManager.setRadarSmoothing(enabled) }
+    }
+
+    fun setGroundTruthPollen(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsManager.setGroundTruthPollen(enabled)
+            startGroundTruthLookup(_selectedPlace.value)
+        }
     }
 
     /**
@@ -361,6 +429,7 @@ class WeatherViewModel(
                                 lon = location.longitude
                             )
                             _selectedPlace.value = place
+                            startGroundTruthLookup(place)
                             syncAlertWork()
                             onSuccess(place.name)
                         }

@@ -106,6 +106,8 @@ fun SettingsScreen(
     onSetIncreaseContrast: (Boolean) -> Unit = {},
     radarSmoothing: Boolean = true,
     onSetRadarSmoothing: (Boolean) -> Unit = {},
+    groundTruthPollen: Boolean = true,
+    onSetGroundTruthPollen: (Boolean) -> Unit = {},
     alertsEnabled: Boolean = false,
     onSetAlertsEnabled: (Boolean) -> Unit = {},
     rainAlertsEnabled: Boolean = false,
@@ -299,6 +301,7 @@ fun SettingsScreen(
                         AppearanceToggleRow("Reduce Transparency", "Glass chrome becomes solid frost", reduceTransparency, onSetReduceTransparency)
                         AppearanceToggleRow("Increase Contrast", "Stronger labels, separators, and glass edges", increaseContrast, onSetIncreaseContrast)
                         AppearanceToggleRow("Radar smoothing", "Smoother, sharper radar echoes; palette stays either way", radarSmoothing, onSetRadarSmoothing)
+                        AppearanceToggleRow("Local pollen & mold counts", "Measured counts from the nearest local counting station, when one is in range", groundTruthPollen, onSetGroundTruthPollen)
                     }
                 }
             }
@@ -708,6 +711,14 @@ fun SettingsScreen(
                     AttributionRow("Glass", "Kyant0 AndroidLiquidGlass backdrop (Apache-2.0)")
                     AttributionRow("Map rendering", "MapLibre Native (BSD-2-Clause)")
                     AttributionRow("Radar data", "MRMS composite reflectivity via Iowa Environmental Mesonet; basemap by Esri")
+                    // Ground-truth pollen stations (1.0.3): every
+                    // registry station credited with its operator.
+                    for (station in com.example.data.pollen.PollenStations.all) {
+                        AttributionRow(
+                            "Pollen & mold — ${station.cityState}",
+                            "${station.attribution} (${station.cadence.lowercase(java.util.Locale.US)})"
+                        )
+                    }
                 }
             }
         }
@@ -1038,6 +1049,7 @@ private fun runDiagnostics(context: Context, appearance: String): String {
     ).all { it != 0 }
     checks += "Radar basemap follows appearance (${if (FgTokens.dark) "dark" else "light"} gray)" to true
     checks += com.example.ui.radar.engine.RadarRenderState.diagnosticsLine() to true
+    checks += com.example.data.pollen.PollenDiagnostics.line to true
     checks += "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})" to true
     checks += "Package ${context.packageName}" to true
     val passed = checks.count { it.second }

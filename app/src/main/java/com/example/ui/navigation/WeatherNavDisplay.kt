@@ -37,6 +37,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -57,6 +60,12 @@ import com.example.ui.designsystem.FgIcons
 import com.example.ui.designsystem.FgShapes
 import com.example.ui.designsystem.FgTokens
 import com.example.ui.designsystem.LocalBackdrop
+import com.example.ui.designsystem.TICKER_ROTATE_MS
+import com.example.ui.designsystem.TickerMode
+import com.example.ui.designsystem.batteryLabel
+import com.example.ui.designsystem.batteryState
+import com.example.ui.designsystem.buildTickerItems
+import com.example.ui.designsystem.tickerMode
 import com.example.ui.designsystem.NavPillItem
 import com.example.ui.designsystem.glassSurface
 import com.example.ui.home.HomeScreen
@@ -86,7 +95,7 @@ enum class ScreenDestination(val label: String, val icon: ImageVector) {
  * rail on wide screens. Same five tabs, same order, same destinations
  * and Alerts badge. Sun & Moon is pushed from the Forecast summary
  * (back affordance, header title "Sun & Moon"); the Air Quality tab is
- * air quality only. No ticker (removed in 1.0.1 as a retro element).
+ * air quality only. Ticker pill floats above the tab capsule (1.0.3).
  */
 @Composable
 fun WeatherNavDisplay(
@@ -115,6 +124,8 @@ fun WeatherNavDisplay(
     onSetIncreaseContrast: (Boolean) -> Unit = {},
     radarSmoothing: Boolean = true,
     onSetRadarSmoothing: (Boolean) -> Unit = {},
+    groundTruthPollen: Boolean = true,
+    onSetGroundTruthPollen: (Boolean) -> Unit = {},
     alertsEnabled: Boolean = false,
     onSetAlertsEnabled: (Boolean) -> Unit = {},
     rainAlertsEnabled: Boolean = false,
@@ -149,7 +160,7 @@ fun WeatherNavDisplay(
                 .fillMaxSize()
                 .layerBackdrop(backdrop)
                 .background(FgTokens.Background)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                 .padding(
                     top = FgBars.headerHeight + 12.dp,
                     start = if (isWideScreen) FgBars.railWidth + 12.dp else 0.dp
@@ -183,6 +194,8 @@ fun WeatherNavDisplay(
                 onSetIncreaseContrast = onSetIncreaseContrast,
                 radarSmoothing = radarSmoothing,
                 onSetRadarSmoothing = onSetRadarSmoothing,
+                groundTruthPollen = groundTruthPollen,
+                onSetGroundTruthPollen = onSetGroundTruthPollen,
                 alertsEnabled = alertsEnabled,
                 onSetAlertsEnabled = onSetAlertsEnabled,
                 rainAlertsEnabled = rainAlertsEnabled,
@@ -201,10 +214,26 @@ fun WeatherNavDisplay(
                 onToggleMusic = onToggleMusic,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(horizontal = 16.dp, vertical = 6.dp)
             )
             if (isWideScreen) {
+                val wideTickerItems = remember(weatherState, useMetric) {
+                    buildTickerItems(weatherState, viewModel.getUnitFormatter())
+                }
+                if (wideTickerItems.isNotEmpty()) {
+                    TickerPill(
+                        items = wideTickerItems,
+                        reduceMotion = reduceMotion,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(
+                                start = FgBars.railWidth + 24.dp,
+                                end = 16.dp,
+                                bottom = FgBars.capsuleBottomMargin
+                            )
+                    )
+                }
                 GlassRail(
                     currentDestination = currentDestination,
                     activeAlertsCount = activeAlertsCount,
@@ -214,10 +243,29 @@ fun WeatherNavDisplay(
                     },
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Bottom))
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
                         .padding(start = 12.dp, top = FgBars.headerHeight + 18.dp, bottom = 12.dp)
                 )
             } else {
+                // Ticker pill (1.0.3) floats above the tab capsule
+                // with a clear gap; FgBars.contentBottomPadding
+                // always reserves its space so content scrolls clear.
+                val tickerItems = remember(weatherState, useMetric) {
+                    buildTickerItems(weatherState, viewModel.getUnitFormatter())
+                }
+                if (tickerItems.isNotEmpty()) {
+                    TickerPill(
+                        items = tickerItems,
+                        reduceMotion = reduceMotion,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                bottom = FgBars.capsuleBottomMargin + FgBars.barHeight + FgBars.tickerGap
+                            )
+                    )
+                }
                 GlassTabCapsule(
                     currentDestination = currentDestination,
                     activeAlertsCount = activeAlertsCount,
@@ -227,8 +275,11 @@ fun WeatherNavDisplay(
                     },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            bottom = FgBars.capsuleBottomMargin
+                        )
                 )
             }
         }
@@ -367,7 +418,191 @@ private fun GlassHeader(
                 )
             }
         }
+        BatteryIndicator()
         GlassClock(zoneId = zoneId)
+    }
+}
+
+/**
+ * Header battery indicator (1.0.3): replaces the hidden system
+ * battery readout while immersive chrome hides the status bar.
+ * Reads ACTION_BATTERY_CHANGED (sticky) and updates on change —
+ * no polling. Quiet HIG style: small outline, fill by level,
+ * tabular percent, bolt while charging.
+ */
+@Composable
+private fun BatteryIndicator() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var battery by remember { mutableStateOf<com.example.ui.designsystem.BatteryState?>(null) }
+    androidx.compose.runtime.DisposableEffect(context) {
+        fun read(intent: android.content.Intent?) {
+            if (intent == null) return
+            battery = batteryState(
+                level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1),
+                scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1),
+                status = intent.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1)
+            )
+        }
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context?, intent: android.content.Intent?) {
+                read(intent)
+            }
+        }
+        val sticky = context.registerReceiver(
+            receiver,
+            android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
+        )
+        read(sticky)
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+    val state = battery ?: return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(end = 10.dp)
+            .semantics { contentDescription = batteryLabel(state) }
+    ) {
+        if (state.charging) {
+            Icon(
+                imageVector = FgIcons.Bolt,
+                contentDescription = null,
+                tint = FgTokens.SystemGreen,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+        Text(
+            text = "${state.percent}%",
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
+            fontWeight = FontWeight.SemiBold,
+            color = if (state.percent <= 20 && !state.charging) {
+                FgTokens.SystemRed
+            } else {
+                FgTokens.Label
+            }
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        // Battery outline with level fill and nub.
+        Box(
+            modifier = Modifier
+                .width(25.dp)
+                .height(12.dp)
+                .background(FgTokens.PanelLight, FgShapes.pill)
+                .padding(1.5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(state.percent / 100f)
+                    .background(
+                        when {
+                            state.charging -> FgTokens.SystemGreen
+                            state.percent <= 20 -> FgTokens.SystemRed
+                            else -> FgTokens.Label
+                        },
+                        FgShapes.pill
+                    )
+            )
+        }
+        Box(
+            modifier = Modifier
+                .width(2.dp)
+                .height(6.dp)
+                .background(FgTokens.SecondaryLabel, FgShapes.pill)
+        )
+    }
+}
+
+/**
+ * Ticker pill (1.0.3): floating Liquid Glass pill above the tab
+ * capsule, facts from loaded weather only, text scrolling as a
+ * marquee with faded edges. Reduce Motion: static fact rotating on
+ * the old 6-second cadence. Empty facts = no pill (caller checks).
+ */
+@Composable
+private fun TickerPill(
+    items: List<String>,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val mode = tickerMode(reduceMotion)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(FgBars.tickerHeight)
+            .glassSurface(shape = FgShapes.pill)
+            .padding(horizontal = 16.dp)
+            .testTag("ticker_pill"),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        when (mode) {
+            TickerMode.ROTATE_STATIC -> {
+                var index by remember(items) { mutableStateOf(0) }
+                LaunchedEffect(items) {
+                    while (items.size > 1) {
+                        delay(TICKER_ROTATE_MS)
+                        index = (index + 1) % items.size
+                    }
+                }
+                Text(
+                    text = items.getOrNull(index) ?: items.first(),
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
+                    color = FgTokens.Label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            TickerMode.MARQUEE -> {
+                val joined = remember(items) { items.joinToString("   •   ") }
+                MarqueeText(joined)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MarqueeText(text: String) {
+    // Two copies side by side, translated by one copy width in a
+    // linear loop; edges fade via a gradient mask drawn over the
+    // pill's glass (alpha gradient in the background colour is
+    // wrong over glass, so the text itself fades with a brush).
+    var textWidthPx by remember(text) { mutableStateOf(0f) }
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "ticker")
+    val offset by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = if (textWidthPx > 0f) -textWidthPx else 0f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(
+                durationMillis = if (textWidthPx > 0f) {
+                    (textWidthPx / 60f * 1000f).toInt().coerceAtLeast(4000)
+                } else {
+                    4000
+                },
+                easing = androidx.compose.animation.core.LinearEasing
+            ),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
+        ),
+        label = "tickerOffset"
+    )
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.graphicsLayer { translationX = offset }
+        ) {
+            Text(
+                text = "$text   •   ",
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
+                color = FgTokens.Label,
+                maxLines = 1,
+                softWrap = false,
+                onTextLayout = { textWidthPx = it.size.width.toFloat() }
+            )
+            Text(
+                text = "$text   •   ",
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
+                color = FgTokens.Label,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
     }
 }
 
@@ -433,6 +668,8 @@ private fun ScreenContent(
     onSetIncreaseContrast: (Boolean) -> Unit = {},
     radarSmoothing: Boolean = true,
     onSetRadarSmoothing: (Boolean) -> Unit = {},
+    groundTruthPollen: Boolean = true,
+    onSetGroundTruthPollen: (Boolean) -> Unit = {},
     alertsEnabled: Boolean = false,
     onSetAlertsEnabled: (Boolean) -> Unit = {},
     rainAlertsEnabled: Boolean = false,
@@ -450,6 +687,7 @@ private fun ScreenContent(
     val onClearPlaceSearch = remember(viewModel) { { viewModel.clearPlaceSearch() } }
     val onAddSearchedPlace = remember(viewModel) { { result: PlaceSearchResult -> viewModel.addSearchedPlace(result) } }
     val placeSearchState by viewModel.placeSearchState.collectAsState()
+    val groundTruth by viewModel.groundTruth.collectAsState()
     val onUseCurrentLocation = remember(viewModel) { { highAccuracy: Boolean -> viewModel.useCurrentLocation(highAccuracy) } }
     val onSetUseMetric = remember(viewModel) { { metric: Boolean -> viewModel.setUseMetric(metric) } }
     val onSavePirateWeatherApiKey = remember(viewModel) { { key: String -> viewModel.setPirateWeatherApiKey(key) } }
@@ -510,7 +748,8 @@ private fun ScreenContent(
 
         ScreenDestination.AirSky -> AirPollenScreen(
             airQuality = weatherState?.airQuality,
-            pollen = weatherState?.pollen
+            pollen = weatherState?.pollen,
+            groundTruth = groundTruth
         )
 
         ScreenDestination.Settings -> SettingsScreen(
@@ -542,6 +781,8 @@ private fun ScreenContent(
             onSetIncreaseContrast = onSetIncreaseContrast,
             radarSmoothing = radarSmoothing,
             onSetRadarSmoothing = onSetRadarSmoothing,
+            groundTruthPollen = groundTruthPollen,
+            onSetGroundTruthPollen = onSetGroundTruthPollen,
             alertsEnabled = alertsEnabled,
             onSetAlertsEnabled = onSetAlertsEnabled,
             rainAlertsEnabled = rainAlertsEnabled,

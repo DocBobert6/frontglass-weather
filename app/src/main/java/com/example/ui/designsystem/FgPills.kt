@@ -55,20 +55,27 @@ import com.example.domain.model.AlertSeverity
 
 /**
  * Floating-chrome metrics (mockup v6): header pill 52dp, 56dp tab
- * capsule, 16dp screen margins. No ticker: the rotating fact pill was
- * a retro element and was removed in 1.0.1; the facts live in cards.
+ * capsule, 16dp screen margins. The ticker returns in 1.0.3 as a
+ * floating glass pill above the tab capsule (Robert's direction,
+ * superseding the 1.0.1 removal); its space is always reserved in
+ * the bottom content padding so no content row can hide under it —
+ * the 1.0.0 ticker hid the hourly precip row, and that must not
+ * repeat. System bars are hidden (immersive, 1.0.3), so no
+ * navigation-bar inset is added; the capsule sits 8dp off the
+ * bottom edge, clear of the gesture area.
  */
 object FgBars {
     val barHeight: Dp = 56.dp
     val headerHeight: Dp = 52.dp
     val railWidth: Dp = 76.dp
+    val tickerHeight: Dp = 36.dp
+    val tickerGap: Dp = 8.dp
+    val capsuleBottomMargin: Dp = 8.dp
 
-    /** Bottom clearance so scrolling content ends above the tab capsule. */
+    /** Bottom clearance: capsule + gap + ticker pill + breathing room. */
     @Composable
-    fun contentBottomPadding(): Dp {
-        val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        return barHeight + 12.dp + bottomInset
-    }
+    fun contentBottomPadding(): Dp =
+        capsuleBottomMargin + barHeight + tickerGap + tickerHeight + 12.dp
 }
 
 /** One tab-capsule destination: 24dp glyph, 10sp label, selected glass pill + blue glyph. */

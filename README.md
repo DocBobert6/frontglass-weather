@@ -1,6 +1,6 @@
 # Frontglass Weather
 
-Frontglass Weather 1.0.2 (versionCode 3, package `app.frontglass.weather`)
+Frontglass Weather 1.0.3 (versionCode 4, package `app.frontglass.weather`)
 is an Android weather app with five tabs — Forecast, Radar, Alerts, Air
 Quality, and Settings — three home-screen widgets, and light and dark
 appearance. The release APK is arm64-only.
@@ -46,6 +46,39 @@ the smoothing and contouring off for comparison; the palette
 applies either way. A Pirate Weather key supplied by the user enables true 1-minute
 precipitation. The app has no account, sync, or telemetry. Internet
 access is required because network weather is the core job.
+
+## Local pollen and mold counts
+
+The Air Quality tab shows measured pollen and mold counts from the
+nearest local counting station that publishes its own data, when one
+is within 75 miles of the selected place: the station name, distance,
+and count date are always shown, and a weekend or holiday count is
+labelled with its date, never as today's. The registry (researched
+December 23, 2026) holds St. Louis County, Missouri (level words as
+published) and Canton, Ohio (numeric counts with species). No live
+public station serves Cincinnati, northern Kentucky, Louisville,
+Lexington, Indianapolis, or Dayton — for those places the app says
+no local measured count is available rather than showing a distant
+or modelled number as local. Counts are fetched on the device at
+most once per cache period and attributed to the operator; no
+station carries an explicit open-data license, which is a stated
+ceiling. The AAAAI National Allergy Bureau's counts are not used:
+reuse requires its prior written consent. Modelled pollen from
+Open-Meteo remains Europe-only. Settings can turn the lookup off.
+
+## Immersive chrome and ticker
+
+The Android status and navigation bars hide while the app is in use
+(swipe from the edge reveals them temporarily); the header pill and
+tab capsule use the freed space, and a battery indicator in the
+header replaces the hidden system readout. This is a named deviation
+from HIGdroid's "Android owns status/nav bars" rule, at the owner's
+direction. A ticker pill floats above the tab capsule with facts
+from the loaded weather only (visibility, pressure, wind, dew
+point), scrolling as a marquee; with Reduce Motion it rotates
+statically every six seconds. Its space is always reserved in the
+scroll padding, so content never hides under it. The main widget
+has no ticker.
 
 ## Settings and accessibility
 

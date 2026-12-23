@@ -26,6 +26,7 @@ class SettingsManager(private val context: Context) {
         val KEY_REDUCE_TRANSPARENCY = booleanPreferencesKey("reduce_transparency")
         val KEY_INCREASE_CONTRAST = booleanPreferencesKey("increase_contrast")
         val KEY_RADAR_SMOOTHING = booleanPreferencesKey("radar_smoothing")
+        val KEY_GROUND_TRUTH_POLLEN = booleanPreferencesKey("ground_truth_pollen")
         val KEY_PIRATE_WEATHER_WORKING = booleanPreferencesKey("pirate_weather_working")
         val KEY_PIRATE_WEATHER_ATTEMPTED = booleanPreferencesKey("pirate_weather_attempted")
         val KEY_ALERTS_ENABLED = booleanPreferencesKey("alerts_enabled")
@@ -82,6 +83,11 @@ class SettingsManager(private val context: Context) {
     // upgraders who have no stored value yet. The Apple palette
     // applies either way; this controls smoothing and contouring.
     val radarSmoothingFlow: Flow<Boolean> = context.dataStore.data.map { it[KEY_RADAR_SMOOTHING] ?: true }
+
+    // Ground-truth pollen lookup (1.0.3): on by default, including
+    // for upgraders. Finds the nearest local counting station that
+    // publishes its own measured pollen/mold counts.
+    val groundTruthPollenFlow: Flow<Boolean> = context.dataStore.data.map { it[KEY_GROUND_TRUTH_POLLEN] ?: true }
 
     // 3.1 alert notifications: off by default — the user opts in via the
     // Settings toggle, which is also the moment the notification
@@ -160,6 +166,10 @@ class SettingsManager(private val context: Context) {
     }
     suspend fun setRadarSmoothing(enabled: Boolean) {
         context.dataStore.edit { it[KEY_RADAR_SMOOTHING] = enabled }
+    }
+
+    suspend fun setGroundTruthPollen(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_GROUND_TRUTH_POLLEN] = enabled }
     }
 
     suspend fun setAlertsEnabled(enabled: Boolean) {

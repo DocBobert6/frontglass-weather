@@ -11,6 +11,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.example.ui.designsystem.shouldHideSystemBars
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.work.AlertNotifier
 import com.example.music.BackgroundMusicPlayer
@@ -63,9 +66,40 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Immersive chrome (1.0.3, Robert's direction): hide the Android
+     * status and navigation bars; swipe from the edge reveals them
+     * temporarily (immersive-sticky) and they re-hide. Named
+     * deviation from HIGdroid's "Android owns status/nav bars" rule.
+     * Multi-window keeps the system bars — the system owns layout
+     * there. Re-applied on focus regain (returning from background,
+     * dialogs, keyboard) so the bars never stay stuck visible.
+     */
+    private fun applyImmersiveChrome() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        if (shouldHideSystemBars(isInMultiWindowMode)) {
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyImmersiveChrome()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyImmersiveChrome()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        applyImmersiveChrome()
         handleDeepLink(intent)
 
         setContent {
@@ -86,6 +120,7 @@ class MainActivity : ComponentActivity() {
             val reduceTransparency by viewModel.reduceTransparency.collectAsStateWithLifecycle()
             val increaseContrast by viewModel.increaseContrast.collectAsStateWithLifecycle()
             val radarSmoothing by viewModel.radarSmoothing.collectAsStateWithLifecycle()
+            val groundTruthPollen by viewModel.groundTruthPollen.collectAsStateWithLifecycle()
             val alertsEnabled by viewModel.alertsEnabled.collectAsStateWithLifecycle()
             val rainAlertsEnabled by viewModel.rainAlertsEnabled.collectAsStateWithLifecycle()
             val pendingNav by pendingDestination.collectAsStateWithLifecycle()
@@ -143,6 +178,8 @@ class MainActivity : ComponentActivity() {
                     onSetIncreaseContrast = remember(viewModel) { { enabled: Boolean -> viewModel.setIncreaseContrast(enabled) } },
                     radarSmoothing = radarSmoothing,
                     onSetRadarSmoothing = remember(viewModel) { { enabled: Boolean -> viewModel.setRadarSmoothing(enabled) } },
+                    groundTruthPollen = groundTruthPollen,
+                    onSetGroundTruthPollen = remember(viewModel) { { enabled: Boolean -> viewModel.setGroundTruthPollen(enabled) } },
                     alertsEnabled = alertsEnabled,
                     onSetAlertsEnabled = remember(viewModel) { { enabled: Boolean -> viewModel.setAlertsEnabled(enabled) } },
                     rainAlertsEnabled = rainAlertsEnabled,

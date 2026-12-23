@@ -27,6 +27,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.mapper.AllergyLevel
+import com.example.data.pollen.CountKind
+import com.example.data.pollen.CountLevel
+import com.example.data.pollen.GroundTruthState
+import com.example.data.pollen.POLLEN_STATION_RADIUS_MILES
+import com.example.data.pollen.formatDistanceMiles
+import com.example.data.pollen.isStaleCount
+import com.example.data.pollen.measuredLine
 import com.example.data.mapper.allergyIndex
 import com.example.data.mapper.aqiSegments
 import com.example.domain.model.AirQuality
@@ -45,6 +52,7 @@ import kotlin.math.roundToInt
 fun AirPollenScreen(
     airQuality: AirQuality?,
     pollen: PollenData?,
+    groundTruth: GroundTruthState? = null,
     modifier: Modifier = Modifier
 ) {
     // No AQI from the provider means "unavailable" — never a made-up 28/Good.
@@ -220,9 +228,20 @@ fun AirPollenScreen(
             }
         }
 
-        // Allergy Index (AQI-only): the pollen gauges are gone (L-9) -
-        // pollen counts are unavailable, so the index runs on air
-        // quality alone. The panel and its honest note stay.
+        // Local ground-truth pollen + mold (1.0.3): measured counts
+        // from the nearest local counting station that publishes its
+        // own data, labelled with station, distance, and count date.
+        // No station in range / fetch failed / lookup off each get
+        // their honest line — never a modelled number dressed as a
+        // measurement.
+        item {
+            GroundTruthCard(groundTruth)
+        }
+
+        // Allergy Index: runs on air quality (and modelled pollen
+        // where the provider has it — Europe only). The measured
+        // counts above are the ground truth; the index stays a
+        // simple, labelled summary.
         item {
             FgCard(shape = FgShapes.medium, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -264,7 +283,7 @@ fun AirPollenScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "A simple index from today's air quality - pollen counts are unavailable, so they do not contribute. Not a medical forecast.",
+                            text = "A simple index from today's air quality. Not a medical forecast.",
                             style = MaterialTheme.typography.bodySmall,
                             color = FgTokens.SecondaryLabel
                         )
@@ -272,7 +291,7 @@ fun AirPollenScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Pollen counts are unavailable — there is no free US pollen source. The allergy index above runs on air quality alone.",
+                        text = "Modelled pollen from Open-Meteo is available in Europe only. Measured local counts, when a counting station is in range, appear above.",
                         style = MaterialTheme.typography.bodySmall,
                         color = FgTokens.SecondaryLabel
                     )
@@ -326,3 +345,170 @@ private fun PollutantCard(
     }
 }
 
+
+/**
+ * Measured pollen + mold card (1.0.3). Opaque grouped card, no
+ * glass on rows. Every state is labelled honestly: measured counts
+ * carry station, distance, and count date; a stale (weekend/holiday)
+ * count says it is the latest published, never today's.
+ */
+@Composable
+private fun GroundTruthCard(state: GroundTruthState?) {
+    FgCard(shape = FgShapes.medium, modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Pollen & mold — measured locally",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = FgTokens.Label
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            when (state) {
+                null, is GroundTruthState.Loading -> {
+                    Text(
+                        text = "Checking for a local counting station…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FgTokens.SecondaryLabel
+                    )
+                }
+                GroundTruthState.Disabled -> {
+                    Text(
+                        text = "Local count lookup is off. Turn on Local pollen & mold counts in Settings to see measured counts from the nearest counting station.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FgTokens.SecondaryLabel
+                    )
+                }
+                is GroundTruthState.NoStationInRange -> {
+                    val nearest = state.nearest
+                    Text(
+                        text = if (nearest == null) {
+                            "No local counting station is available for this place, so there is no measured pollen or mold count to show."
+                        } else {
+                            "No counting station within ${POLLEN_STATION_RADIUS_MILES.toInt()} mi of this place, so there is no local measured count to show. The nearest station in the registry is ${nearest.station.name} (${nearest.station.cityState}), ${formatDistanceMiles(nearest.distanceMiles)} away."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FgTokens.SecondaryLabel
+                    )
+                }
+                is GroundTruthState.FetchFailed -> {
+                    Text(
+                        text = "The nearest counting station is ${state.nearest.station.name}, ${formatDistanceMiles(state.nearest.distanceMiles)} away, but its latest count could not be loaded. ${state.reason}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FgTokens.SecondaryLabel
+                    )
+                }
+                is GroundTruthState.Measured -> {
+                    val today = java.time.LocalDate.now()
+                    val count = state.count
+                    CountRow("Tree pollen", count.treePerM3, count.levelFor(CountKind.TREE), "grains/m³")
+                    CountRow("Grass pollen", count.grassPerM3, count.levelFor(CountKind.GRASS), "grains/m³")
+                    CountRow("Weed pollen", count.weedPerM3, count.levelFor(CountKind.WEED), "grains/m³")
+                    CountRow("Mold", count.moldPerM3, count.levelFor(CountKind.MOLD), "spores/m³")
+                    if (count.species.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Species counted",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = FgTokens.Label
+                        )
+                        for (species in count.species) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = species.name,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = FgTokens.SecondaryLabel
+                                )
+                                Text(
+                                    text = glyphSafe("${species.countPerM3} /m³"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = FgTokens.Label
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = measuredLine(
+                            state.nearest.station,
+                            state.nearest.distanceMiles,
+                            count.countDate,
+                            today
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FgTokens.SecondaryLabel
+                    )
+                    if (isStaleCount(count.countDate, today)) {
+                        Text(
+                            text = "Latest published count — stations count on weekdays, so this is not today's count.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FgTokens.SecondaryLabel
+                        )
+                    }
+                    Text(
+                        text = state.nearest.station.attribution,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FgTokens.SecondaryLabel
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CountRow(label: String, perM3: Int?, level: CountLevel?, unit: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = FgTokens.Label
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = when {
+                    perM3 != null -> glyphSafe("$perM3 $unit")
+                    level != null -> "Level as published"
+                    else -> "Not counted"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = FgTokens.SecondaryLabel
+            )
+            if (level != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    color = when (level) {
+                        CountLevel.ABSENT, CountLevel.LOW -> FgTokens.PanelLight
+                        CountLevel.MODERATE -> FgTokens.SystemYellow
+                        CountLevel.HIGH -> FgTokens.SystemOrange
+                        CountLevel.VERY_HIGH -> FgTokens.SystemRed
+                    },
+                    shape = FgShapes.pill
+                ) {
+                    Text(
+                        text = level.label,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = if (level == CountLevel.ABSENT || level == CountLevel.LOW) {
+                            FgTokens.Label
+                        } else {
+                            Color.White
+                        },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        }
+    }
+}

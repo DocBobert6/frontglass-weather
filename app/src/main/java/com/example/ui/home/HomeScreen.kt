@@ -910,10 +910,10 @@ private fun DailyForecastCard(
             .fillMaxWidth()
             .testTag("daily_forecast_card")
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
             FgSectionTitle(text = "14-day outlook", icon = FgIcons.Clock)
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             dailyPoints.forEachIndexed { index, point ->
                 val hi = unitFormatter.formatTemperature(point.highC)
@@ -941,13 +941,19 @@ private fun DailyForecastCard(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(start = 50.dp)
                             .height(0.5.dp)
                             .background(FgTokens.Border)
                     )
                 }
-                // Fixed columns (1.0.1): day 56, icon 26, pop 36,
-                // condition flexible, amount 44, lo 34, hi 34. The
-                // day label ("Thu 25") never wraps; lo/hi are tabular.
+                // Fixed column grid (1.0.3, Robert's 1.0.2 screenshot):
+                // day 50 | icon 28 | pop 36 (reserved even when dry,
+                // right-aligned) | condition flexible with 6dp start
+                // padding so the pop never touches the word | amount
+                // 48 (reserved even when dry; "1.30 in" fits whole,
+                // unit never clipped) | lo 34 | hi 34, tabular and
+                // right-aligned. Every row shares the same x for
+                // every column; the day label never wraps.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -961,12 +967,12 @@ private fun DailyForecastCard(
                         color = FgTokens.Label,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(52.dp)
+                        modifier = Modifier.width(50.dp)
                     )
                     FgConditionIcon(
                         condition = displayCondition,
                         isDaytime = if (index == 0) isDaytimeNow else true,
-                        modifier = Modifier.size(26.dp),
+                        modifier = Modifier.size(28.dp),
                         contentDescription = displayCondition.displayName
                     )
                     Text(
@@ -974,10 +980,10 @@ private fun DailyForecastCard(
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFamily),
                         fontWeight = FontWeight.SemiBold,
                         color = FgColors.PopBlue,
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.End,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(32.dp)
+                        modifier = Modifier.width(36.dp)
                     )
                     Text(
                         text = dailyConditionLabel(displayCondition, screenWidthDp),
@@ -987,16 +993,16 @@ private fun DailyForecastCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 4.dp)
+                            .padding(start = 6.dp, end = 4.dp)
                     )
                     Text(
                         text = amountText,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFamily),
                         color = FgTokens.SecondaryLabel,
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(40.dp)
+                        modifier = Modifier.width(48.dp)
                     )
                     Text(
                         text = lo,
@@ -1005,7 +1011,7 @@ private fun DailyForecastCard(
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(32.dp)
+                        modifier = Modifier.width(34.dp)
                     )
                     Text(
                         text = hi,
@@ -1015,7 +1021,7 @@ private fun DailyForecastCard(
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(32.dp)
+                        modifier = Modifier.width(34.dp)
                     )
                 }
             }

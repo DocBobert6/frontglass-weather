@@ -1,6 +1,6 @@
 # Frontglass Weather proof
 
-Version 1.0.2, versionCode 3, package `app.frontglass.weather`.
+Version 1.0.3, versionCode 4, package `app.frontglass.weather`.
 
 ## Stack mapping
 
@@ -33,7 +33,7 @@ Version 1.0.2, versionCode 3, package `app.frontglass.weather`.
   detail beyond the source grid, per-tile processing can leave a
   faint seam at tile edges, and processed tiles cost CPU on first
   view (cached after; Diagnostics reports measured tile times).
-- Condition glyphs are static in 1.0.2. Icon motion remains an open
+- Condition glyphs are static in 1.0.3. Icon motion remains an open
   decision; static is the flagged default.
 - Header, tab capsule, and rail use real backdrop glass.
   Radar and Air Quality segmented controls sit inside the recorded
@@ -45,6 +45,17 @@ Version 1.0.2, versionCode 3, package `app.frontglass.weather`.
   solid frost.
 - HIGdroid names a design language. It is not an Apple product, and
   the name needs a trademark check before broader commercial use.
+- Immersive chrome (1.0.3) hides the Android status/navigation bars
+  — a named deviation from HIGdroid's "Android owns status/nav
+  bars" rule, ordered by Robert. Swipe reveals them temporarily;
+  multi-window keeps them. The header battery indicator replaces
+  the hidden system readout.
+- Ground-truth pollen stations (1.0.3) publish their own counts for
+  public/media dissemination but carry no explicit open-data
+  license; that ceiling is stated in the README. Coverage is two
+  stations (St. Louis County MO, Canton OH); no station serves
+  northern Kentucky, and the app says so instead of dressing a
+  distant or modelled number as local.
 
 ## Parity kept
 
@@ -52,8 +63,9 @@ Five tabs in order: Forecast, Radar, Alerts with badge, Air Quality,
 Settings. Forecast order, hero metrics, three widgets,
 data sources, alerts, radar ranges, air quality, Sun & Moon, settings,
 and in-app update check are carried over. Appearance replaces the old
-radar effect setting; no retro element carries over — the rotating
-fact ticker was removed from the app and the main widget in 1.0.1,
-Sun & Moon became a pushed screen, and the radar/regional basemaps
-follow appearance. Map label type remains Esri's baked raster
+radar effect setting; no retro element carries over. The ticker
+returned in 1.0.3 as a floating glass pill at Robert's direction
+(superseding its 1.0.1 removal; the main widget still has no
+ticker), Sun & Moon is a pushed screen, and the radar/regional
+basemaps follow appearance. Map label type remains Esri's baked raster
 reference type (see README ceilings).
