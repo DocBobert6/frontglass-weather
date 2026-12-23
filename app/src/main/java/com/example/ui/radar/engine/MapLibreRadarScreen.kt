@@ -317,9 +317,8 @@ fun RadarEngineScreen(
                         },
                         track = { state ->
                             IosSliderTrack(
-                                fraction = if (state.valueRange.endInclusive > state.valueRange.start) {
-                                    (state.value - state.valueRange.start) /
-                                        (state.valueRange.endInclusive - state.valueRange.start)
+                                fraction = if (frameCount > 1) {
+                                    state.value / (frameCount - 1)
                                 } else {
                                     0f
                                 },
