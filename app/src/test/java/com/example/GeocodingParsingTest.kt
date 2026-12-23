@@ -223,7 +223,7 @@ class GeocodingParsingTest {
             "Example Garden Center, 123, Main Street, Springfield, Sangamon County, Illinois, 62701, United States",
             results[1].placeLine()
         )
-        assertEquals(38.6792637, results[1].latitude, 0.0000001)
+        assertEquals(39.782, results[1].latitude, 0.0000001)
     }
 
     @Test

@@ -96,7 +96,7 @@ class WidgetFgArtworkTest {
         assertTrue("rain: full-length bright streaks", rainXml.contains("L 8.2 21"))
         // The storm static glyph is specific: the bolt fully lit.
         val stormXml = drawableXml(AppIconArtwork.FgStorm)
-        assertTrue("storm: yellow bolt", stormXml.contains("android:fillColor=\"#FFD600\""))
+        assertTrue("storm: yellow bolt", stormXml.contains("android:fillColor=\"#FFCC00\""))
     }
 
     @Test

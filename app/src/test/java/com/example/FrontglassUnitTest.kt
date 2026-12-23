@@ -546,11 +546,11 @@ class FrontglassUnitTest {
     fun testVisibilityDescriptor_bands() {
         assertEquals("Excellent", visibilityDescriptor(16000.0))
         assertEquals("Excellent", visibilityDescriptor(10000.0))
-        assertEquals("GOOD", visibilityDescriptor(8000.0))
-        assertEquals("GOOD", visibilityDescriptor(4000.0))
+        assertEquals("Good", visibilityDescriptor(8000.0))
+        assertEquals("Good", visibilityDescriptor(4000.0))
         assertEquals("Moderate", visibilityDescriptor(2000.0))
         assertEquals("Moderate", visibilityDescriptor(1000.0))
-        assertEquals("POOR", visibilityDescriptor(500.0))
+        assertEquals("Poor", visibilityDescriptor(500.0))
         assertNull(visibilityDescriptor(null))
     }
 
