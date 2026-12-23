@@ -1,6 +1,6 @@
 # Frontglass Weather proof
 
-Version 1.0.0, versionCode 1, package `app.frontglass.weather`.
+Version 1.0.1, versionCode 2, package `app.frontglass.weather`.
 
 ## Stack mapping
 
@@ -8,12 +8,12 @@ Version 1.0.0, versionCode 1, package `app.frontglass.weather`.
 | --- | --- |
 | Semantic light/dark tokens | `FgTokens` grouped background, panel, separator, label, secondary label, systemBlue accent |
 | Opaque content | `FgCard` white / #2C2C2E cards, 20dp radius, hairline separator, subtle shadow |
-| Liquid Glass chrome | Kyant0 backdrop 2.0.2 on header, ticker, tab capsule, and rail |
+| Liquid Glass chrome | Kyant0 backdrop 2.0.2 on header, tab capsule, and rail |
 | Solid-frost fallback | API below 33, Reduce Transparency, or no backdrop |
 | Type | Inter variable, HIG scale and tracking, sentence case, tabular numerals |
 | Glyphs | Phosphor MIT paths where used, plus original SF-style stroke glyphs |
 | Switches | 51x31dp iOS switches, systemGreen on, gray fill off, white thumb |
-| Segmented controls | 38dp pill track, raised selected thumb |
+| Segmented controls | 38dp gray track, raised white selected thumb with shadow |
 | Accessibility | Reduce Motion, Reduce Transparency, Increase Contrast, haptics toggle |
 | Diagnostics | Settings, Diagnostics, Run all tests |
 | Widgets | RemoteViews with semantic light/dark colors and simulated glass |
@@ -26,9 +26,9 @@ Version 1.0.0, versionCode 1, package `app.frontglass.weather`.
   account, sync, or telemetry.
 - Inter is not SF Pro. No Apple font files are bundled.
 - Glyphs are not SF Symbols artwork. No Apple assets are bundled.
-- Condition glyphs are static in 1.0.0. Icon motion remains an open
+- Condition glyphs are static in 1.0.1. Icon motion remains an open
   decision; static is the flagged default.
-- Header, ticker, tab capsule, and rail use real backdrop glass.
+- Header, tab capsule, and rail use real backdrop glass.
   Radar and Air Quality segmented controls sit inside the recorded
   content layer, so they use solid frost with the same shape and
   metrics instead of sampling the same backdrop recursively.
@@ -42,7 +42,11 @@ Version 1.0.0, versionCode 1, package `app.frontglass.weather`.
 ## Parity kept
 
 Five tabs in order: Forecast, Radar, Alerts with badge, Air Quality,
-Settings. Forecast order, hero metrics, ticker rule, three widgets,
+Settings. Forecast order, hero metrics, three widgets,
 data sources, alerts, radar ranges, air quality, Sun & Moon, settings,
 and in-app update check are carried over. Appearance replaces the old
-radar effect setting; no retro element carries over.
+radar effect setting; no retro element carries over — the rotating
+fact ticker was removed from the app and the main widget in 1.0.1,
+Sun & Moon became a pushed screen, and the radar/regional basemaps
+follow appearance. Map label type remains Esri's baked raster
+reference type (see README ceilings).

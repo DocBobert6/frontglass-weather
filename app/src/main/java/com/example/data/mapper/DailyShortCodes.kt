@@ -7,11 +7,12 @@ import com.example.domain.model.WeatherCondition
  * wherever it fits the condition column, else a short code. Width model
  * for Inter at 15sp bodyMedium: a conservative 8.4dp per character
  * (Inter averages about 0.55em; spaces count full, so the estimate
- * overstates). Column budget must match DailyForecastCard: screen
- * width - 32 list padding - 32 card padding - 48 day - 36 icon/pop -
- * 44 amount - 48 lo - 48 hi - 4 end padding = screen - 292dp. That is
- * 119dp at 411dp (every full name fits) and 68dp at 360dp (long names
- * fall back to short codes). Pure Kotlin.
+ * overstates). Column budget must match DailyForecastCard (1.0.1
+ * fixed columns): screen width - 32 list padding - 32 card padding -
+ * 56 day - 26 icon - 36 pop - 44 amount - 34 lo - 34 hi - 4 end
+ * padding = screen - 298dp. That is 113dp at 411dp (every full name
+ * fits) and 62dp at 360dp (long names fall back to short codes).
+ * Pure Kotlin.
  */
 
 /** Inter advance estimate at 15sp bodyMedium, per char, in dp. */
@@ -25,15 +26,16 @@ fun estimatedConditionTextWidthDp(text: String): Float =
 fun dailyConditionColumnWidthDp(screenWidthDp: Float): Float {
     val listSidePaddingDp = 32f // LazyColumn contentPadding, 16dp each side
     val cardHorizontalPaddingDp = 32f // FgCard Column, 16dp each side
-    val dayColumnDp = 48f
-    val iconColumnDp = 36f
+    val dayColumnDp = 56f
+    val iconColumnDp = 26f
+    val popColumnDp = 36f
     val amountColumnDp = 44f
-    val loColumnDp = 48f
-    val hiColumnDp = 48f
+    val loColumnDp = 34f
+    val hiColumnDp = 34f
     val conditionEndPaddingDp = 4f
     return screenWidthDp - listSidePaddingDp - cardHorizontalPaddingDp -
-        dayColumnDp - iconColumnDp - amountColumnDp - loColumnDp -
-        hiColumnDp - conditionEndPaddingDp
+        dayColumnDp - iconColumnDp - popColumnDp - amountColumnDp -
+        loColumnDp - hiColumnDp - conditionEndPaddingDp
 }
 
 /** Full display name when it fits the column, else the short code. */

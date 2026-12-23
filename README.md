@@ -1,14 +1,14 @@
 # Frontglass Weather
 
-Frontglass Weather 1.0.0 (versionCode 1, package `app.frontglass.weather`)
+Frontglass Weather 1.0.1 (versionCode 2, package `app.frontglass.weather`)
 is an Android weather app with five tabs — Forecast, Radar, Alerts, Air
 Quality, and Settings — three home-screen widgets, and light and dark
 appearance. The release APK is arm64-only.
 
 The design language is HIGdroid: Apple Human Interface Guidelines
 implemented on Android. Content sits on opaque grouped cards; Liquid
-Glass is reserved for floating chrome — the header pill, ticker pill,
-tab capsule, wide-screen rail, radar segmented control, and map
+Glass is reserved for floating chrome — the header pill, tab capsule,
+wide-screen rail, radar segmented control, and map
 buttons. Type is Inter variable with tabular numerals. Condition
 glyphs are static flat artwork in the iOS system palette.
 
@@ -20,8 +20,9 @@ cards (Wind, Humidity, Pressure, Visibility, UV, Cloud), air-quality
 summary, and Sun & Moon summary leading to detail. The hero is a flat
 card with a centered 68dp condition glyph, 72sp temperature, condition,
 feels-like and high/low, and freshness. A missing high or low stays
-missing. The ticker shows only facts from loaded data and rotates every
-6 seconds; with no facts, there is no ticker.
+missing. Place chips, Current Location, + Place, and a labelled Refresh
+sit above the hero. Sun & Moon opens as a pushed screen from its
+summary; the Air Quality tab is air quality only.
 
 ## Data
 
@@ -51,14 +52,17 @@ are in `licenses/MUSIC.md` and in the app.
 ## Widgets
 
 Main, hourly, and radar widgets use semantic light and dark colors and
-re-render to their placed size. The main widget ticker shows only facts
-the widget body lacks. Widget glass is simulated with frosted fill and
+re-render to their placed size. Widget glass is simulated with frosted fill and
 a hairline edge; RemoteViews cannot refract the launcher wallpaper.
 
 ## Ceilings
 
 Inter is not SF Pro, and the glyphs are Phosphor or original artwork,
-not SF Symbols. Glass refraction needs API 33 or later; below that, or
+not SF Symbols. Radar and regional basemaps follow appearance (Esri
+light/dark gray base and reference); map label type is baked into
+Esri's raster reference tiles, so it is not Inter — a vector label
+layer with glyph PBFs would need a place dataset and glyph hosting
+this raster engine does not have. Glass refraction needs API 33 or later; below that, or
 with Reduce Transparency on, chrome uses solid frost. Radar controls
 inside the scrolling content use the same solid-frost treatment.
 HIGdroid is a design-language name, not an Apple product or endorsement.

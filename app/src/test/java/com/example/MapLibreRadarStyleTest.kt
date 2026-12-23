@@ -1,17 +1,22 @@
 package com.example
 
 import com.example.ui.radar.engine.RADAR_ENGINE_BASEMAP_LAYER_ID
-import com.example.ui.radar.engine.RADAR_ENGINE_BASEMAP_TILE_TEMPLATE
+import com.example.ui.radar.engine.RADAR_ENGINE_BASEMAP_DARK_TILE_TEMPLATE
+import com.example.ui.radar.engine.RADAR_ENGINE_BASEMAP_LIGHT_TILE_TEMPLATE
+import com.example.ui.radar.engine.RADAR_ENGINE_DARK_BG
+import com.example.ui.radar.engine.RADAR_ENGINE_LIGHT_BG
+import com.example.ui.radar.engine.RADAR_ENGINE_REFERENCE_DARK_TILE_TEMPLATE
+import com.example.ui.radar.engine.RADAR_ENGINE_REFERENCE_LIGHT_TILE_TEMPLATE
+import com.example.ui.radar.engine.basemapTileTemplate
+import com.example.ui.radar.engine.referenceTileTemplate
 import com.example.ui.radar.engine.RADAR_ENGINE_REFERENCE_LAYER_ID
 import com.example.ui.radar.engine.RADAR_ENGINE_REFERENCE_SOURCE_ID
-import com.example.ui.radar.engine.RADAR_ENGINE_REFERENCE_TILE_TEMPLATE
 import com.example.ui.radar.engine.RADAR_ENGINE_CROSSFADE_MS
 import com.example.ui.radar.engine.RADAR_ENGINE_FRAME_COUNT
 import com.example.ui.radar.engine.RADAR_ENGINE_MRMS_SLOT_A
 import com.example.ui.radar.engine.RADAR_ENGINE_MRMS_SLOT_B
 import com.example.ui.radar.engine.RADAR_ENGINE_MRMS_BBOX_1X
 import com.example.ui.radar.engine.RADAR_ENGINE_MRMS_BBOX_FACTOR
-import com.example.ui.radar.engine.RADAR_ENGINE_NAVY_BG
 import com.example.ui.radar.engine.RADAR_ENGINE_SAT_IR_LAYER_ID
 import com.example.ui.radar.engine.RADAR_ENGINE_ZOOM
 import com.example.ui.radar.engine.RADAR_ENGINE_ZOOM_MAX
@@ -55,11 +60,15 @@ class MapLibreRadarStyleTest {
     }
 
     @Test
-    fun `style json is a raster-only style with navy background`() {
-        val json = buildRadarStyleJson(gibsTime, gibsTime)
+    fun `style json is a raster-only style with appearance background`() {
+        val json = buildRadarStyleJson(gibsTime, gibsTime, dark = false)
         assertTrue(json.contains("\"version\":8"))
-        assertTrue(json.contains("\"background-color\":\"$RADAR_ENGINE_NAVY_BG\""))
-        assertTrue(json.contains(RADAR_ENGINE_BASEMAP_TILE_TEMPLATE))
+        assertTrue(json.contains("\"background-color\":\"$RADAR_ENGINE_LIGHT_BG\""))
+        assertTrue(json.contains(RADAR_ENGINE_BASEMAP_LIGHT_TILE_TEMPLATE))
+        assertTrue(json.contains("\"raster-resampling\":\"linear\""))
+        val darkJson = buildRadarStyleJson(gibsTime, gibsTime, dark = true)
+        assertTrue(darkJson.contains("\"background-color\":\"$RADAR_ENGINE_DARK_BG\""))
+        assertTrue(darkJson.contains(RADAR_ENGINE_BASEMAP_DARK_TILE_TEMPLATE))
         assertTrue(json.contains("\"type\":\"raster\""))
         // No vector sources, no glyphs, no sprite: raster-only.
         assertFalse(json.contains("\"type\":\"vector\""))
@@ -84,7 +93,7 @@ class MapLibreRadarStyleTest {
 
     @Test
     fun `style json carries both satellite sources with the gibs time`() {
-        val json = buildRadarStyleJson(gibsTime, gibsTime)
+        val json = buildRadarStyleJson(gibsTime, gibsTime, dark = true)
         assertTrue(json.contains("GOES-East_ABI_GeoColor"))
         assertTrue(json.contains("GOES-East_ABI_Band13_Clean_Infrared"))
         assertTrue(json.contains("GoogleMapsCompatible_Level7"))
@@ -97,18 +106,23 @@ class MapLibreRadarStyleTest {
     }
 
     @Test
-    fun `reference template uses Esri z-y-x order on the basemap host`() {
-        // Same host as the basemap (so the 24 h Esri cache TTL
-        // already covers it), keyless, World_Boundaries_and_Places.
-        assertTrue(
-            RADAR_ENGINE_REFERENCE_TILE_TEMPLATE.startsWith(
-                "https://server.arcgisonline.com/ArcGIS/rest/services/" +
-                    "Reference/World_Boundaries_and_Places/MapServer/tile/"
-            )
-        )
-        assertTrue(RADAR_ENGINE_REFERENCE_TILE_TEMPLATE.contains("/tile/{z}/{y}/{x}"))
-        assertFalse(RADAR_ENGINE_REFERENCE_TILE_TEMPLATE.contains("{key}"))
-        assertFalse(RADAR_ENGINE_REFERENCE_TILE_TEMPLATE.contains("apikey"))
+    fun `reference templates pair to appearance on the basemap host`() {
+        // 1.0.1: light reference (dark ink) on the light base, dark
+        // reference (light ink) on the dark base — never the old
+        // generic dark-ink labels on the dark base.
+        assertEquals(RADAR_ENGINE_REFERENCE_LIGHT_TILE_TEMPLATE, referenceTileTemplate(dark = false))
+        assertEquals(RADAR_ENGINE_REFERENCE_DARK_TILE_TEMPLATE, referenceTileTemplate(dark = true))
+        assertTrue(RADAR_ENGINE_REFERENCE_LIGHT_TILE_TEMPLATE.contains("World_Light_Gray_Reference"))
+        assertTrue(RADAR_ENGINE_REFERENCE_DARK_TILE_TEMPLATE.contains("World_Dark_Gray_Reference"))
+        for (template in listOf(
+            RADAR_ENGINE_REFERENCE_LIGHT_TILE_TEMPLATE,
+            RADAR_ENGINE_REFERENCE_DARK_TILE_TEMPLATE
+        )) {
+            assertTrue(template.startsWith("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/"))
+            assertTrue(template.contains("/tile/{z}/{y}/{x}"))
+            assertFalse(template.contains("{key}"))
+            assertFalse(template.contains("apikey"))
+        }
         // Distinct ids from the basemap: two Esri raster sources
         // must never share an id.
         assertTrue(RADAR_ENGINE_REFERENCE_SOURCE_ID != RADAR_ENGINE_BASEMAP_LAYER_ID)
@@ -116,8 +130,13 @@ class MapLibreRadarStyleTest {
     }
 
     @Test
-    fun `basemap template uses Esri z-y-x order`() {
-        assertTrue(RADAR_ENGINE_BASEMAP_TILE_TEMPLATE.contains("/tile/{z}/{y}/{x}"))
+    fun `basemap templates pair to appearance in Esri z-y-x order`() {
+        assertEquals(RADAR_ENGINE_BASEMAP_LIGHT_TILE_TEMPLATE, basemapTileTemplate(dark = false))
+        assertEquals(RADAR_ENGINE_BASEMAP_DARK_TILE_TEMPLATE, basemapTileTemplate(dark = true))
+        assertTrue(RADAR_ENGINE_BASEMAP_LIGHT_TILE_TEMPLATE.contains("World_Light_Gray_Base"))
+        assertTrue(RADAR_ENGINE_BASEMAP_DARK_TILE_TEMPLATE.contains("World_Dark_Gray_Base"))
+        assertTrue(RADAR_ENGINE_BASEMAP_LIGHT_TILE_TEMPLATE.contains("/tile/{z}/{y}/{x}"))
+        assertTrue(RADAR_ENGINE_BASEMAP_DARK_TILE_TEMPLATE.contains("/tile/{z}/{y}/{x}"))
     }
 
     @Test

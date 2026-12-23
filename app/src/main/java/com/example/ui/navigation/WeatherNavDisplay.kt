@@ -2,6 +2,7 @@ package com.example.ui.navigation
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,10 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.core.UnitFormatter
 import com.example.data.geocoding.PlaceSearchResult
-import com.example.data.mapper.pressureDescriptor
-import com.example.data.mapper.visibilityDescriptor
 import com.example.domain.model.FullWeatherState
 import com.example.domain.model.Place
 import com.example.domain.model.RegionalPoint
@@ -60,7 +58,6 @@ import com.example.ui.designsystem.FgShapes
 import com.example.ui.designsystem.FgTokens
 import com.example.ui.designsystem.LocalBackdrop
 import com.example.ui.designsystem.NavPillItem
-import com.example.ui.designsystem.PillSegmentedControl
 import com.example.ui.designsystem.glassSurface
 import com.example.ui.home.HomeScreen
 import com.example.ui.radar.engine.RadarEngineTab
@@ -85,9 +82,11 @@ enum class ScreenDestination(val label: String, val icon: ImageVector) {
 /**
  * The Frontglass shell (HIGdroid): opaque grouped content scrolling under
  * floating Liquid Glass chrome — a 52dp header pill (mark, tab title,
- * clock/date, music toggle), a 40dp ticker pill 12dp above the 56dp tab
- * capsule, and a glass side rail on wide screens. Same five tabs, same
- * order, same destinations and Alerts badge.
+ * clock/date, music toggle), the 56dp tab capsule, and a glass side
+ * rail on wide screens. Same five tabs, same order, same destinations
+ * and Alerts badge. Sun & Moon is pushed from the Forecast summary
+ * (back affordance, header title "Sun & Moon"); the Air Quality tab is
+ * air quality only. No ticker (removed in 1.0.1 as a retro element).
  */
 @Composable
 fun WeatherNavDisplay(
@@ -132,19 +131,10 @@ fun WeatherNavDisplay(
         }
     }
     val activeAlertsCount = weatherState?.activeAlerts?.size ?: 0
-    val unitFormatter = viewModel.getUnitFormatter()
-    val tickerItems = remember(weatherState, useMetric) {
-        buildTickerItems(weatherState, unitFormatter)
-    }
-    val tickerVisible = tickerItems.isNotEmpty()
-    var tickerIndex by remember(tickerItems) { mutableStateOf(0) }
-    LaunchedEffect(tickerItems) {
-        while (tickerItems.size > 1) {
-            delay(6000)
-            tickerIndex = (tickerIndex + 1) % tickerItems.size
-        }
-    }
-    val tickerText = tickerItems.getOrNull(tickerIndex) ?: tickerItems.firstOrNull()
+    // Sun & Moon pushed over Forecast (1.0.1): not a tab, not half of a
+    // segmented Air tab. Back returns to Forecast.
+    var showSunMoon by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = showSunMoon) { showSunMoon = false }
     val backdrop = rememberLayerBackdrop()
 
     BoxWithConstraints(modifier = modifier.fillMaxSize().background(FgTokens.Background)) {
@@ -176,7 +166,8 @@ fun WeatherNavDisplay(
                 pirateWeatherWorking = pirateWeatherWorking,
                 pirateWeatherAttempted = pirateWeatherAttempted,
                 onNavigate = onNavigate,
-                tickerVisible = tickerVisible,
+                showSunMoon = showSunMoon,
+                onShowSunMoon = { showSunMoon = true },
                 regionalPoints = regionalPoints,
                 appearance = appearance,
                 onSetAppearance = onSetAppearance,
@@ -199,6 +190,8 @@ fun WeatherNavDisplay(
         CompositionLocalProvider(LocalBackdrop provides backdrop) {
             GlassHeader(
                 destination = currentDestination,
+                showSunMoon = showSunMoon,
+                onBackFromSunMoon = { showSunMoon = false },
                 place = selectedPlace ?: weatherState?.place,
                 musicEnabled = musicEnabled,
                 onToggleMusic = onToggleMusic,
@@ -211,39 +204,28 @@ fun WeatherNavDisplay(
                 GlassRail(
                     currentDestination = currentDestination,
                     activeAlertsCount = activeAlertsCount,
-                    onSelect = { currentDestination = it },
+                    onSelect = {
+                        showSunMoon = false
+                        currentDestination = it
+                    },
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Bottom))
                         .padding(start = 12.dp, top = FgBars.headerHeight + 18.dp, bottom = 12.dp)
                 )
-                if (tickerVisible && tickerText != null) {
-                    GlassTicker(
-                        text = tickerText,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(start = FgBars.railWidth + 28.dp, end = 16.dp, bottom = 12.dp)
-                            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                    )
-                }
             } else {
-                Column(
+                GlassTabCapsule(
+                    currentDestination = currentDestination,
+                    activeAlertsCount = activeAlertsCount,
+                    onSelect = {
+                        showSunMoon = false
+                        currentDestination = it
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (tickerVisible && tickerText != null) {
-                        GlassTicker(text = tickerText)
-                    }
-                    GlassTabCapsule(
-                        currentDestination = currentDestination,
-                        activeAlertsCount = activeAlertsCount,
-                        onSelect = { currentDestination = it }
-                    )
-                }
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                )
             }
         }
     }
@@ -325,6 +307,8 @@ private fun GlassRail(
 @Composable
 private fun GlassHeader(
     destination: ScreenDestination,
+    showSunMoon: Boolean = false,
+    onBackFromSunMoon: () -> Unit = {},
     place: Place?,
     musicEnabled: Boolean = false,
     onToggleMusic: () -> Unit = {},
@@ -341,14 +325,25 @@ private fun GlassHeader(
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            painter = painterResource(R.drawable.ic_frontglass_mark),
-            contentDescription = "Frontglass Weather",
-            modifier = Modifier.size(34.dp)
-        )
+        if (showSunMoon) {
+            IconButton(onClick = onBackFromSunMoon) {
+                Icon(
+                    imageVector = FgIcons.ChevronLeft,
+                    contentDescription = "Back to Forecast",
+                    tint = FgTokens.Accent,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        } else {
+            Image(
+                painter = painterResource(R.drawable.ic_frontglass_mark),
+                contentDescription = "Frontglass Weather",
+                modifier = Modifier.size(30.dp)
+            )
+        }
         Text(
-            text = destination.label,
-            style = MaterialTheme.typography.titleLarge,
+            text = if (showSunMoon) "Sun & Moon" else destination.label,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = FgTokens.Label,
             maxLines = 1,
@@ -357,10 +352,11 @@ private fun GlassHeader(
                 .weight(1f)
                 .padding(start = 10.dp, end = 8.dp)
         )
-        if (destination == ScreenDestination.Home) {
+        if (destination == ScreenDestination.Home && !showSunMoon) {
             IconButton(onClick = onToggleMusic) {
                 Icon(
-                    imageVector = if (musicEnabled) FgIcons.MusicNote else FgIcons.MusicOff,
+                    // One glyph; blue only while playing, secondary when off.
+                    imageVector = FgIcons.MusicNote,
                     contentDescription = if (musicEnabled) "Turn music off" else "Turn music on",
                     tint = if (musicEnabled) FgTokens.Accent else FgTokens.SecondaryLabel,
                     modifier = Modifier.size(22.dp)
@@ -375,14 +371,16 @@ private fun GlassHeader(
 private fun GlassClock(zoneId: ZoneId, modifier: Modifier = Modifier) {
     var now by remember(zoneId) { mutableStateOf(ZonedDateTime.now(zoneId)) }
     val timeFormatter = remember(zoneId) {
-        DateTimeFormatter.ofPattern("h:mm:ss a", Locale.US).withZone(zoneId)
+        DateTimeFormatter.ofPattern("h:mm a", Locale.US).withZone(zoneId)
     }
     val dateFormatter = remember(zoneId) {
         DateTimeFormatter.ofPattern("EEE MMM d", Locale.US).withZone(zoneId)
     }
     LaunchedEffect(zoneId) {
         while (true) {
-            delay(1000)
+            // No seconds shown: wake on the minute boundary only.
+            val current = ZonedDateTime.now(zoneId)
+            delay(60_000L - current.second * 1000L - current.nano / 1_000_000L + 50L)
             now = ZonedDateTime.now(zoneId)
         }
     }
@@ -401,55 +399,6 @@ private fun GlassClock(zoneId: ZoneId, modifier: Modifier = Modifier) {
     }
 }
 
-/** Ticker pill: one loaded-data fact at a time, 6-second rotation in the shell. */
-@Composable
-private fun GlassTicker(text: String, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(FgBars.tickerHeight)
-            .glassSurface(shape = FgShapes.pill),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            color = FgTokens.Label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-    }
-}
-
-/**
- * Ticker facts from the loaded weather only. A missing fact is skipped —
- * never "--", never an invented value. No humidity item: it already
- * lives in the detail grid.
- */
-private fun buildTickerItems(
-    state: FullWeatherState?,
-    unitFormatter: UnitFormatter
-): List<String> {
-    val current = state?.current ?: return emptyList()
-    val items = mutableListOf<String>()
-    current.visibilityM?.let {
-        val desc = visibilityDescriptor(it)?.let { d -> " ($d)" } ?: ""
-        items.add("Visibility: ${unitFormatter.formatVisibility(it)}$desc")
-    }
-    current.pressurePa?.let {
-        val desc = pressureDescriptor(it)?.let { d -> " ($d)" } ?: ""
-        items.add("Barometric pressure: ${unitFormatter.formatPressure(it)}$desc")
-    }
-    current.windMs?.let {
-        items.add("Wind: ${unitFormatter.formatWindSpeed(it)}")
-    }
-    current.dewPointC?.let {
-        items.add("Dew point: ${unitFormatter.formatTemperature(it)}")
-    }
-    return items
-}
-
 @Composable
 private fun ScreenContent(
     destination: ScreenDestination,
@@ -465,7 +414,8 @@ private fun ScreenContent(
     pirateWeatherAttempted: Boolean,
 
     onNavigate: (ScreenDestination) -> Unit,
-    tickerVisible: Boolean,
+    showSunMoon: Boolean,
+    onShowSunMoon: () -> Unit,
     regionalPoints: List<RegionalPoint> = emptyList(),
     appearance: String = "system",
     onSetAppearance: (String) -> Unit = {},
@@ -483,12 +433,10 @@ private fun ScreenContent(
     onSetRainAlertsEnabled: (Boolean) -> Unit = {},
     highlightAlertId: String? = null
 ) {
-    // Callbacks are remembered, not recreated per recomposition: the
-    // 6-second ticker rotation recomposes the shell above this, and
-    // fresh lambdas would make every screen unskippable - the whole Home
-    // list (hero, 48-hour strip, 14-day outlook, regional map) would
-    // recompose every 6 seconds and stutter any scroll in flight. The
-    // ViewModel instance never changes, so these stay valid.
+    // Callbacks are remembered, not recreated per recomposition: fresh
+    // lambdas would make every screen unskippable and recompose the
+    // whole Home list on any shell recomposition. The ViewModel
+    // instance never changes, so these stay valid.
     val onRefresh = remember(viewModel) { { viewModel.refresh() } }
     val onSelectPlace = remember(viewModel) { { id: String -> viewModel.selectPlace(id) } }
     val onRemovePlace = remember(viewModel) { { id: String -> viewModel.removePlace(id) } }
@@ -501,15 +449,23 @@ private fun ScreenContent(
     val onSavePirateWeatherApiKey = remember(viewModel) { { key: String -> viewModel.setPirateWeatherApiKey(key) } }
     val onAddPlace = remember(viewModel) { { name: String, state: String, lat: Double, lon: Double -> viewModel.addPlace(name, state, lat, lon) } }
     val onNavigateToAlerts = remember(onNavigate) { { onNavigate(ScreenDestination.Alerts) } }
-    // The AirSky destination carries two tabs; each Home summary card
-    // retargets the tab before navigating, so the Sun & Moon card lands
-    // on the Sun & Moon tab instead of the Air tab (B-1).
-    var airSkyInitialTab by rememberSaveable { mutableStateOf(0) } // 0: Air Quality, 1: Sun & Moon
-    val onNavigateToAirPollen = remember(onNavigate) { { airSkyInitialTab = 0; onNavigate(ScreenDestination.AirSky) } }
-    val onNavigateToSunMoon = remember(onNavigate) { { airSkyInitialTab = 1; onNavigate(ScreenDestination.AirSky) } }
+    // Air Quality tab is air quality only; Sun & Moon is pushed over
+    // Forecast from its summary card (1.0.1, no segmented Air/Sun tab).
+    val onNavigateToAirPollen = remember(onNavigate) { { onNavigate(ScreenDestination.AirSky) } }
+    val onNavigateToSunMoon = remember(onShowSunMoon) { { onShowSunMoon() } }
     val onNavigateToSettings = remember(onNavigate) { { onNavigate(ScreenDestination.Settings) } }
     val onViewOnRadar = remember(onNavigate) { { onNavigate(ScreenDestination.Radar) } }
 
+    if (showSunMoon) {
+        SunMoonScreen(
+            solar = weatherState?.solar,
+            tomorrowSolar = weatherState?.tomorrowSolar,
+            lunar = weatherState?.lunar,
+            zoneId = weatherState?.place?.zoneId,
+            placeName = selectedPlace?.name
+        )
+        return
+    }
     when (destination) {
         ScreenDestination.Home -> HomeScreen(
             state = weatherState,
@@ -525,7 +481,6 @@ private fun ScreenContent(
             onNavigateToAirPollen = onNavigateToAirPollen,
             onNavigateToSunMoon = onNavigateToSunMoon,
             onNavigateToSettings = onNavigateToSettings,
-            tickerVisible = tickerVisible,
             regionalPoints = regionalPoints
         )
 
@@ -534,7 +489,6 @@ private fun ScreenContent(
         // stays in place for the deletion pass.
         ScreenDestination.Radar -> RadarEngineTab(
             place = selectedPlace ?: weatherState?.place,
-            tickerVisible = tickerVisible
         )
 
         ScreenDestination.Alerts -> AlertsScreen(
@@ -545,19 +499,13 @@ private fun ScreenContent(
             zoneId = runCatching { java.time.ZoneId.of(weatherState?.place?.zoneId ?: "") }
                 .getOrDefault(java.time.ZoneId.systemDefault()),
             onViewOnRadar = onViewOnRadar,
-            tickerVisible = tickerVisible,
             highlightAlertId = highlightAlertId
         )
 
-        ScreenDestination.AirSky -> {
-            // Tab switcher or composite view for Air Quality and Sun & Moon
-            AirSkyCompositeView(
-                weatherState = weatherState,
-                selectedPlace = selectedPlace,
-                tickerVisible = tickerVisible,
-                initialTab = airSkyInitialTab
-            )
-        }
+        ScreenDestination.AirSky -> AirPollenScreen(
+            airQuality = weatherState?.airQuality,
+            pollen = weatherState?.pollen
+        )
 
         ScreenDestination.Settings -> SettingsScreen(
             useMetric = useMetric,
@@ -576,7 +524,6 @@ private fun ScreenContent(
             onSearchPlaces = onSearchPlaces,
             onClearPlaceSearch = onClearPlaceSearch,
             onAddSearchedPlace = onAddSearchedPlace,
-            tickerVisible = tickerVisible,
             appearance = appearance,
             onSetAppearance = onSetAppearance,
             hapticsEnabled = hapticsEnabled,
@@ -592,48 +539,5 @@ private fun ScreenContent(
             rainAlertsEnabled = rainAlertsEnabled,
             onSetRainAlertsEnabled = onSetRainAlertsEnabled
         )
-    }
-}
-
-@Composable
-private fun AirSkyCompositeView(
-    weatherState: FullWeatherState?,
-    selectedPlace: Place?,
-    tickerVisible: Boolean,
-    initialTab: Int = 0
-) {
-    var selectedTab by rememberSaveable { mutableStateOf(initialTab) } // 0: Air Quality, 1: Sun & Moon
-    // A Home summary card can retarget the tab while this view is still
-    // composed — apply it, so the card's tab always wins (B-1).
-    LaunchedEffect(initialTab) {
-        selectedTab = initialTab
-    }
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        PillSegmentedControl(
-            options = listOf("Air Quality", "Sun & Moon"),
-            selectedIndex = selectedTab,
-            onSelect = { selectedTab = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-
-        if (selectedTab == 0) {
-            AirPollenScreen(
-                airQuality = weatherState?.airQuality,
-                pollen = weatherState?.pollen,
-                tickerVisible = tickerVisible
-            )
-        } else {
-            SunMoonScreen(
-                solar = weatherState?.solar,
-                tomorrowSolar = weatherState?.tomorrowSolar,
-                lunar = weatherState?.lunar,
-                tickerVisible = tickerVisible,
-                zoneId = weatherState?.place?.zoneId,
-                placeName = selectedPlace?.name
-            )
-        }
     }
 }

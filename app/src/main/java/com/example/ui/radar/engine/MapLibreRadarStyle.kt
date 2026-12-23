@@ -9,9 +9,16 @@ package com.example.ui.radar.engine
  * ([RadarEngineController]) consumes these builders.
  *
  * Shape (from the Phase 0 spikes, RADAR_PHASE0_MAPLIBRE.md):
- * - Raster-only style JSON: version 8, navy background, Esri basemap,
+ * - Raster-only style JSON: version 8, appearance-matched background,
+ *   Esri basemap (light gray in light mode, dark gray in dark, 1.0.1),
  *   GIBS satellite (visible + IR) sources. No vector sources, no
  *   glyphs, no sprite — only `version`, `sources`, `layers` required.
+ *   Map labels are the paired Esri reference raster (light reference
+ *   on the light base, dark reference on the dark base), so label ink
+ *   always contrasts its basemap. Ceiling: the label font is baked
+ *   into Esri's raster tiles; an Inter glyph-PBF label layer would
+ *   need a vector place dataset plus glyph hosting/bundling, which
+ *   this raster engine does not have.
  * - Radar sources are deliberately NOT in this JSON: the activity adds
  *   them programmatically so the Kotlin `Source.isVolatile` /
  *   `Source.prefetchZoomDelta` API — the exact API the rebuild depends
@@ -59,8 +66,9 @@ const val RADAR_ENGINE_FRAME_COUNT: Int = 10
 /** Two-slot crossfade duration (ms), matching the rebuild plan §3.2. */
 const val RADAR_ENGINE_CROSSFADE_MS: Long = 150L
 
-/** Background of the raster-only style. */
-const val RADAR_ENGINE_NAVY_BG: String = "#0a1a33"
+/** Background of the raster-only style, per appearance. */
+const val RADAR_ENGINE_DARK_BG: String = "#24262b"
+const val RADAR_ENGINE_LIGHT_BG: String = "#edeef0"
 
 /** Style-JSON ids for the basemap source/layer. */
 const val RADAR_ENGINE_BASEMAP_SOURCE_ID: String = "radar-basemap"
@@ -69,7 +77,7 @@ const val RADAR_ENGINE_BASEMAP_LAYER_ID: String = "radar-basemap-layer"
 /**
  * Ids for the Esri reference (city labels + boundaries) source/layer.
  * Added programmatically by the activity, NOT in the style JSON (see
- * [RADAR_ENGINE_REFERENCE_TILE_TEMPLATE]): JSON layers draw first
+ * [referenceTileTemplate]): JSON layers draw first
  * (bottom), so a JSON reference layer would sit UNDER the radar.
  */
 const val RADAR_ENGINE_REFERENCE_SOURCE_ID: String = "radar-reference"
@@ -149,13 +157,20 @@ fun panPastMargin(
         kotlin.math.abs(targetLon - centreLon) > marginDegrees
 
 /**
- * Esri dark-gray basemap — the app's own basemap
- * (`RadarScreen.kt:1313`). Esri tile order is `{z}/{y}/{x}` (not
- * `{z}/{x}/{y}`); the template keeps Esri's order and MapLibre
- * substitutes the `{x}` / `{y}` / `{z}` placeholders in place.
+ * Esri gray basemap, paired to appearance (1.0.1): Light Gray Base in
+ * light mode, Dark Gray Base in dark. Esri tile order is `{z}/{y}/{x}`
+ * (not `{z}/{x}/{y}`); the template keeps Esri's order and MapLibre
+ * substitutes the `{x}` / `{y}` / `{z}` placeholders in place. Both
+ * services probed live 2026-12-23.
  */
-const val RADAR_ENGINE_BASEMAP_TILE_TEMPLATE: String =
+const val RADAR_ENGINE_BASEMAP_LIGHT_TILE_TEMPLATE: String =
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+const val RADAR_ENGINE_BASEMAP_DARK_TILE_TEMPLATE: String =
     "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+
+/** Basemap tile template for the current appearance. */
+fun basemapTileTemplate(dark: Boolean): String =
+    if (dark) RADAR_ENGINE_BASEMAP_DARK_TILE_TEMPLATE else RADAR_ENGINE_BASEMAP_LIGHT_TILE_TEMPLATE
 
 /**
  * Esri reference layer (city labels + boundaries) — the old screen's
@@ -172,8 +187,20 @@ const val RADAR_ENGINE_BASEMAP_TILE_TEMPLATE: String =
  * later layer lands on top (see `RadarEngineActivity`
  * `ensureReferenceLayerAboveRadar`).
  */
-const val RADAR_ENGINE_REFERENCE_TILE_TEMPLATE: String =
-    "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+const val RADAR_ENGINE_REFERENCE_LIGHT_TILE_TEMPLATE: String =
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+const val RADAR_ENGINE_REFERENCE_DARK_TILE_TEMPLATE: String =
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+
+/**
+ * Reference (label) tile template paired to the basemap: the light
+ * reference carries dark label ink for the light base, the dark
+ * reference light ink for the dark base (1.0.1 — the old generic
+ * World_Boundaries_and_Places dark ink sat on the dark base and was
+ * unreadable in light mode). Both probed live 2026-12-23.
+ */
+fun referenceTileTemplate(dark: Boolean): String =
+    if (dark) RADAR_ENGINE_REFERENCE_DARK_TILE_TEMPLATE else RADAR_ENGINE_REFERENCE_LIGHT_TILE_TEMPLATE
 
 /** Camera default: Cincinnati, OH (the default area), zoom 7 — as the spike. */
 const val RADAR_ENGINE_CENTER_LAT: Double = 39.1
@@ -302,17 +329,17 @@ fun satelliteMaxZoom(isVisible: Boolean): Int = if (isVisible) 6 else 5
 // ---------------------------------------------------------------------------
 
 /**
- * Raster-only style: version 8, background navy + Esri basemap +
- * GIBS satellite (visible + IR) raster sources and layers. No vector
- * sources, no glyphs, no sprite.
+ * Raster-only style: version 8, appearance-matched background + Esri
+ * basemap + GIBS satellite (visible + IR) raster sources and layers.
+ * No vector sources, no glyphs, no sprite.
  */
-fun buildRadarStyleJson(gibsVisTime: String, gibsIrTime: String): String = "{" +
+fun buildRadarStyleJson(gibsVisTime: String, gibsIrTime: String, dark: Boolean): String = "{" +
     "\"version\":8," +
     "\"name\":\"frontglass-radar-engine\"," +
     "\"sources\":{" +
     "\"$RADAR_ENGINE_BASEMAP_SOURCE_ID\":{" +
     "\"type\":\"raster\"," +
-    "\"tiles\":[\"$RADAR_ENGINE_BASEMAP_TILE_TEMPLATE\"]," +
+    "\"tiles\":[\"${basemapTileTemplate(dark)}\"]," +
     "\"tileSize\":256,\"minzoom\":0,\"maxzoom\":19," +
     "\"attribution\":\"Esri\"" +
     "}," +
@@ -331,9 +358,9 @@ fun buildRadarStyleJson(gibsVisTime: String, gibsIrTime: String): String = "{" +
     "}," +
     "\"layers\":[" +
     "{\"id\":\"radar-background\",\"type\":\"background\"," +
-    "\"paint\":{\"background-color\":\"$RADAR_ENGINE_NAVY_BG\"}}," +
+    "\"paint\":{\"background-color\":\"${if (dark) RADAR_ENGINE_DARK_BG else RADAR_ENGINE_LIGHT_BG}\"}}," +
     "{\"id\":\"$RADAR_ENGINE_BASEMAP_LAYER_ID\",\"type\":\"raster\"," +
-    "\"source\":\"$RADAR_ENGINE_BASEMAP_SOURCE_ID\"}," +
+    "\"source\":\"$RADAR_ENGINE_BASEMAP_SOURCE_ID\",\"paint\":{\"raster-resampling\":\"linear\"}}," +
     "{\"id\":\"$RADAR_ENGINE_SAT_VIS_LAYER_ID\",\"type\":\"raster\"," +
     "\"source\":\"$RADAR_ENGINE_SAT_VIS_SOURCE_ID\"," +
     "\"paint\":{\"raster-opacity\":0}}," +

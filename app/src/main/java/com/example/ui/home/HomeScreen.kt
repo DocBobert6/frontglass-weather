@@ -4,6 +4,9 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -66,6 +70,7 @@ import com.example.ui.designsystem.FgIcons
 import com.example.ui.designsystem.FgColors
 import com.example.ui.designsystem.FgShapes
 import com.example.ui.designsystem.FgCard
+import com.example.ui.designsystem.FgSectionTitle
 import com.example.ui.designsystem.FgTokens
 import com.example.ui.designsystem.GlassIconButton
 import com.example.domain.model.DailyPoint
@@ -100,12 +105,9 @@ fun HomeScreen(
     onNavigateToAirPollen: () -> Unit,
     onNavigateToSunMoon: () -> Unit,
     onNavigateToSettings: () -> Unit,
-    tickerVisible: Boolean = false,
     regionalPoints: List<RegionalPoint> = emptyList(),
     modifier: Modifier = Modifier
 ) {
-    var locationMenuExpanded by remember { mutableStateOf(false) }
-
     // Precise first, coarse fallback: requesting both together shows
     // Android's single precise/approximate chooser. Precise grants a
     // high-accuracy (GPS) fix; approximate grants only coarse, and the
@@ -132,12 +134,7 @@ fun HomeScreen(
         fetchedAt == null -> null
         isRefreshing -> "Refreshing..."
         else -> {
-            val diffMins = (Instant.now().epochSecond - fetchedAt.epochSecond) / 60
-            when {
-                diffMins <= 1 -> "Updated just now"
-                diffMins < 60 -> "Updated ${diffMins}m ago"
-                else -> "Updated ${diffMins / 60}h ago"
-            }
+            freshnessLabel((Instant.now().epochSecond - fetchedAt.epochSecond) / 60)
         }
     }
     val freshnessDetail: String? = when {
@@ -159,7 +156,7 @@ fun HomeScreen(
             // above this list — nothing overlays it — so the list just
             // needs its usual 16dp of breathing room at the top.
             top = 16.dp,
-            bottom = FgBars.contentBottomPadding(tickerVisible)
+            bottom = FgBars.contentBottomPadding()
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -172,15 +169,11 @@ fun HomeScreen(
                 place = state?.place ?: selectedPlace,
                 savedPlaces = savedPlaces,
                 isRefreshing = isRefreshing,
-                menuExpanded = locationMenuExpanded,
-                onToggleMenu = { locationMenuExpanded = !locationMenuExpanded },
-                onSelectPlace = {
-                    locationMenuExpanded = false
-                    onSelectPlace(it)
-                },
+                onSelectPlace = onSelectPlace,
                 onLocationClick = {
                     locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 },
+                onAddPlace = onNavigateToSettings,
                 onRefresh = onRefresh
             )
         }
@@ -344,6 +337,14 @@ fun HomeScreen(
     }
 }
 
+/** "Updated 16 min ago" — words, not "16m" (1.0.1). */
+internal fun freshnessLabel(diffMins: Long): String = when {
+    diffMins <= 1 -> "Updated just now"
+    diffMins < 60 -> "Updated $diffMins min ago"
+    diffMins < 120 -> "Updated 1 hr ago"
+    else -> "Updated ${diffMins / 60} hr ago"
+}
+
 @Composable
 private fun NoPlaceCard(
     onUseCurrentLocation: () -> Unit,
@@ -433,142 +434,112 @@ private fun LoadErrorCard(message: String, onRetry: () -> Unit) {
 }
 
 /**
- * The place row at the top of the Home list: a place pill (name +
- * chevron, opens the place menu) and plain location / refresh
- * buttons. This is what the old floating top bar carried; it lives in
- * the list now, under the shell's classic header, so the place, location
- * and refresh functions are all still reachable and nothing overlays
- * the content. The freshness text already lives on the hero card.
+ * Place chips (1.0.1): one horizontally scrolling row of glass chips —
+ * the selected place, every saved place, Current Location, + Place,
+ * and a labelled Refresh chip. Replaces the place pill + dropdown +
+ * two mystery circles; every action names itself.
  */
 @Composable
 private fun PlaceRow(
     place: Place?,
     savedPlaces: List<Place>,
     isRefreshing: Boolean,
-    menuExpanded: Boolean,
-    onToggleMenu: () -> Unit,
     onSelectPlace: (String) -> Unit,
     onLocationClick: () -> Unit,
+    onAddPlace: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val placeName = place?.let { "${it.name}${if (it.stateCode.isNotBlank()) ", ${it.stateCode}" else ""}" }
-        ?: "No place selected"
-
     Row(
-        modifier = modifier,
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Place pill (with the place menu anchored to it)
-        Box(modifier = Modifier.weight(1f)) {
-            FgCard(
-                shape = FgShapes.pill,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(FgShapes.pill)
-                    .clickable(onClick = onToggleMenu)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = FgIcons.Location,
-                        contentDescription = "Location",
-                        tint = FgTokens.Label,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = placeName,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = FgTokens.Label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        imageVector = FgIcons.ChevronDown,
-                        contentDescription = "Select location",
-                        tint = FgTokens.SecondaryLabel
-                    )
-                }
-            }
-
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = onToggleMenu,
-                containerColor = FgTokens.Panel
-            ) {
-                savedPlaces.forEach { p ->
-                    val isCurrent = p.id == place?.id
-                    DropdownMenuItem(
-                        text = {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = (if (p.stateCode.isNotBlank()) "${p.name}, ${p.stateCode}" else p.name),
-                                    color = if (isCurrent) {
-                                        FgTokens.Label
-                                    } else {
-                                        FgTokens.Label
-                                    }
-                                )
-                                if (isCurrent) {
-                                    Icon(
-                                        imageVector = FgIcons.Check,
-                                        contentDescription = "Selected",
-                                        tint = FgTokens.Label,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        },
-                        onClick = { onSelectPlace(p.id) }
-                    )
-                }
-            }
-        }
-
-        GlassIconButton(
-            onClick = onLocationClick
-        ) {
-            Icon(
-                imageVector = FgIcons.MyLocation,
-                contentDescription = "Use GPS Location",
-                tint = FgTokens.Label,
-                modifier = Modifier.size(20.dp)
+        if (savedPlaces.isEmpty()) {
+            PlaceChip(
+                label = place?.let {
+                    it.name + if (it.stateCode.isNotBlank()) ", ${it.stateCode}" else ""
+                } ?: "No place selected",
+                icon = FgIcons.Location,
+                selected = true,
+                onClick = {}
             )
         }
-
-        GlassIconButton(
-            onClick = onRefresh,
-            enabled = !isRefreshing
-        ) {
-            if (isRefreshing) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = FgTokens.Label
-                )
-            } else {
-                Icon(
-                    imageVector = FgIcons.Refresh,
-                    contentDescription = "Refresh",
-                    tint = FgTokens.Label,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+        savedPlaces.forEach { saved ->
+            PlaceChip(
+                label = saved.name + if (saved.stateCode.isNotBlank()) ", ${saved.stateCode}" else "",
+                icon = FgIcons.Location,
+                selected = saved.id == place?.id,
+                onClick = { onSelectPlace(saved.id) }
+            )
         }
+        PlaceChip(
+            label = "Current Location",
+            icon = FgIcons.MyLocation,
+            selected = false,
+            onClick = onLocationClick
+        )
+        PlaceChip(
+            label = "Place",
+            icon = FgIcons.Add,
+            selected = false,
+            onClick = onAddPlace
+        )
+        PlaceChip(
+            label = if (isRefreshing) "Refreshing" else "Refresh",
+            icon = FgIcons.Refresh,
+            selected = false,
+            enabled = !isRefreshing,
+            showSpinner = isRefreshing,
+            onClick = onRefresh
+        )
+    }
+}
 
+@Composable
+private fun PlaceChip(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    showSpinner: Boolean = false
+) {
+    Row(
+        modifier = Modifier
+            .height(40.dp)
+            .clip(FgShapes.pill)
+            .background(if (selected) FgTokens.Accent else FgTokens.Panel, FgShapes.pill)
+            .border(0.5.dp, if (selected) FgTokens.Accent else FgTokens.Border, FgShapes.pill)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (showSpinner) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(16.dp),
+                strokeWidth = 2.dp,
+                color = FgTokens.SecondaryLabel
+            )
+        } else {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) Color.White else FgTokens.Accent,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected) Color.White else FgTokens.Label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -657,12 +628,12 @@ private fun HeroWeatherCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Static flat condition glyph —
             // icon-local animation (FgConditionIcon), never a
-            // screen-level ticker.
+            // screen-level animation.
             FgConditionIcon(
                 condition = condition,
                 isDaytime = state?.solar?.isDaytime ?: true,
@@ -670,7 +641,7 @@ private fun HeroWeatherCard(
                 contentDescription = description
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             // Optically centered on the numerals: the degree glyph hangs
             // off the right edge, so the numerals' visual center sits
@@ -685,7 +656,7 @@ private fun HeroWeatherCard(
             // second trailing glyph and would want a larger shift.
             Text(
                 text = tempFormatted,
-                style = MaterialTheme.typography.displayLarge.copy(fontSize = 72.sp),
+                style = MaterialTheme.typography.displayLarge.copy(fontSize = 72.sp, lineHeight = 76.sp),
                 fontWeight = FontWeight.Bold,
                 color = FgTokens.Label,
                 textAlign = TextAlign.Center,
@@ -694,9 +665,9 @@ private fun HeroWeatherCard(
                     .offset(x = 8.dp)
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
-            // Condition as plain white text, not a pill.
+            // Condition as plain text, not a pill.
             Text(
                 text = description,
                 style = MaterialTheme.typography.titleMedium,
@@ -704,13 +675,13 @@ private fun HeroWeatherCard(
                 color = FgTokens.Label
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Feels-like and hi/lo as one plain line.
             Text(
                 text = "Feels like $feelsLikeFormatted   H: $highFormatted L: $lowFormatted",
                 style = MaterialTheme.typography.bodyMedium,
-                color = FgTokens.Label
+                color = FgTokens.SecondaryLabel
             )
 
             // Freshness detail lives here, under the hi/lo line.
@@ -741,54 +712,20 @@ private fun MinuteCastCard(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = FgIcons.Drop,
-                        contentDescription = "Precipitation",
-                        tint = FgColors.Water,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Next 60 minutes",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = FgTokens.Label
-                    )
-                }
-
-                // A subtle secondary badge, not plain text — it sits
-                // closer to the title and reads as a label for the card.
-                Surface(
-                    color = FgTokens.PanelLight,
-                    shape = FgShapes.pill
-                ) {
-                    Text(
-                        text = "Every 15 min",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = FgTokens.SecondaryLabel,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
-            }
+            FgSectionTitle(text = "Next 60 minutes", icon = FgIcons.Drop)
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
                 text = summarySentence,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Normal,
                 color = FgTokens.Label
             )
 
-            // No rain in the next hour: the chart is an empty ~300px box
-            // with flat 2dp bars. Collapse to the summary line alone.
-            if (minutePoints.any { it.mmPerHour > 0.0 }) {
+            // The 60-minute bars always show when minute data exists —
+            // a dry hour is a flat baseline, not a missing chart (1.0.1).
+            if (minutePoints.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
 
             // 60-Minute Canvas bar chart
@@ -805,7 +742,7 @@ private fun MinuteCastCard(
                 val maxRate = (minutePoints.maxOfOrNull { it.mmPerHour } ?: 0.0).coerceAtLeast(2.0)
 
                 minutePoints.forEachIndexed { idx, point ->
-                    val barHeight = ((point.mmPerHour / maxRate) * height).toFloat().coerceIn(2f, height)
+                    val barHeight = ((point.mmPerHour / maxRate) * height).toFloat().coerceIn(6f, height)
                     val x = idx * barWidth
                     val y = height - barHeight
 
@@ -826,10 +763,10 @@ private fun MinuteCastCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(text = "Now", style = MaterialTheme.typography.labelSmall, color = FgTokens.SecondaryLabel)
-                Text(text = "15m", style = MaterialTheme.typography.labelSmall, color = FgTokens.SecondaryLabel)
-                Text(text = "30m", style = MaterialTheme.typography.labelSmall, color = FgTokens.SecondaryLabel)
-                Text(text = "45m", style = MaterialTheme.typography.labelSmall, color = FgTokens.SecondaryLabel)
-                Text(text = "60M", style = MaterialTheme.typography.labelSmall, color = FgTokens.SecondaryLabel)
+                Text(text = "15 min", style = MaterialTheme.typography.labelSmall, color = FgTokens.SecondaryLabel)
+                Text(text = "30 min", style = MaterialTheme.typography.labelSmall, color = FgTokens.SecondaryLabel)
+                Text(text = "45 min", style = MaterialTheme.typography.labelSmall, color = FgTokens.SecondaryLabel)
+                Text(text = "60 min", style = MaterialTheme.typography.labelSmall, color = FgTokens.SecondaryLabel)
             }
             }
         }
@@ -856,11 +793,9 @@ private fun HourlyForecastCard(
             .testTag("hourly_forecast_card")
     ) {
         Column(modifier = Modifier.padding(vertical = 16.dp)) {
-            Text(
+            FgSectionTitle(
                 text = "48-hour forecast",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = FgTokens.Label,
+                icon = FgIcons.Clock,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
 
@@ -871,9 +806,10 @@ private fun HourlyForecastCard(
             // ends at the card edge and the sixth starts off-screen -
             // no partial sixth peeking in at the edge. Still scrolls.
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                // Start padding (16.dp) plus four 8.dp gaps is 48.dp;
-                // the rest splits five ways.
-                val cellWidth = (maxWidth - 48.dp) / 5f
+                // Start + end padding (16dp each) plus four 8dp gaps
+                // is 64dp; the rest splits exactly five ways, so the
+                // fifth cell ends at the card edge (1.0.1).
+                val cellWidth = (maxWidth - 64.dp) / 5f
                 LazyRow(
                     // fillMaxWidth constrains the row to the card width so
                     // it stays scrollable: without it the row can size to
@@ -908,8 +844,8 @@ private fun HourlyForecastCard(
                         ) {
                             Text(
                                 text = hourLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Normal,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = if (index == 0) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (index == 0) FgTokens.Label else FgTokens.SecondaryLabel
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -939,9 +875,9 @@ private fun HourlyForecastCard(
                                     )
                                     Text(
                                         text = "$pop%",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontFamily = InterFamily),
-                                        fontWeight = FontWeight.Bold,
-                                        color = FgTokens.Label
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontFamily = InterFamily),
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = FgColors.PopBlue
                                     )
                                 }
                             } else {
@@ -964,39 +900,27 @@ private fun DailyForecastCard(
     // Future days keep day icons.
     isDaytimeNow: Boolean = true
 ) {
-    val dayFormatter = remember { DateTimeFormatter.ofPattern("Eee", Locale.US) }
     // Screen width in dp: the condition label (full word vs short code)
     // is chosen from it — see dailyConditionLabel in DailyShortCodes.kt.
     val screenWidthDp = LocalConfiguration.current.screenWidthDp.toFloat()
 
-    FgCard(shape = FgShapes.medium, 
+    FgCard(
+        shape = FgShapes.medium,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("daily_forecast_card")
     ) {
-        // Card padding is 14dp horizontal, 18dp vertical (Build 1:
-        // was 18dp all round; 4dp a side was trimmed so the longest
-        // full condition words fit the condition column at 411dp —
-        // see the budget in DailyShortCodes.kt).
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
-            Text(
-                text = "14-day outlook",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = FgTokens.Label
-            )
+            FgSectionTitle(text = "14-day outlook", icon = FgIcons.Clock)
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             dailyPoints.forEachIndexed { index, point ->
-                val dayName = if (index == 0) "Today" else dayFormatter.format(point.date)
                 val hi = unitFormatter.formatTemperature(point.highC)
                 val lo = unitFormatter.formatTemperature(point.lowC)
                 val pop = point.popPct ?: 0
-                // Precip / snow amount for the day: snow first (it is
-                // the headline when it falls), else rain. Only above a
-                // trace (snow >= 0.1 cm, rain >= 0.25 mm) — a "0.00 in"
-                // in every row is noise, and dry days stay blank.
+                // Precip / snow amount: snow first, else rain, only
+                // above a trace — dry days stay blank.
                 val amountText = when {
                     (point.snowfallSumCm ?: 0.0) >= 0.1 ->
                         unitFormatter.formatSnowfall(point.snowfallSumCm)
@@ -1004,119 +928,112 @@ private fun DailyForecastCard(
                         unitFormatter.formatPrecipitation(point.precipSumMm)
                     else -> ""
                 }
+                // The icon must agree with the rain chance (see
+                // WeatherMappers.dailyDisplayCondition); text and icon
+                // read this one value.
+                val displayCondition = WeatherMappers.dailyDisplayCondition(
+                    point.condition,
+                    pop,
+                    isDaytime = if (index == 0) isDaytimeNow else true
+                )
 
+                if (index > 0) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(0.5.dp)
+                            .background(FgTokens.Border)
+                    )
+                }
+                // Fixed columns (1.0.1): day 56, icon 26, pop 36,
+                // condition flexible, amount 44, lo 34, hi 34. The
+                // day label ("Thu 25") never wraps; lo/hi are tabular.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .height(44.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = dayName,
+                        text = dailyDayLabel(index, point.date),
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = if (index == 0) FontWeight.SemiBold else FontWeight.Normal,
                         color = FgTokens.Label,
-                        // Day column is 40dp (Build 1: was 48dp;
-                        // longest day label "Today" is 5 chars at
-                        // 14sp = 34.5dp, so 40dp leaves 5.5dp spare).
-                        modifier = Modifier.width(48.dp)
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.width(56.dp)
                     )
-
-                    // The icon must agree with the rain chance: a sun icon
-                    // next to a 48% chance reads as a contradiction. The
-                    // pop override lives in WeatherMappers
-                    // (dailyDisplayCondition) and the row's text AND icon
-                    // both read this one value, so they can never disagree.
-                    // It is day/night-aware: a TODAY row at night gets
-                    // PartlyCloudyNight, not the day variant.
-                    val displayCondition = WeatherMappers.dailyDisplayCondition(
-                        point.condition,
-                        pop,
-                        isDaytime = if (index == 0) isDaytimeNow else true
+                    FgConditionIcon(
+                        condition = displayCondition,
+                        isDaytime = if (index == 0) isDaytimeNow else true,
+                        modifier = Modifier.size(26.dp),
+                        contentDescription = displayCondition.displayName
                     )
-
-                    // Pop% sits UNDER the icon, not beside it (0.3.3
-                    // item 5): the old side-by-side row was 88dp wide
-                    // and starved the condition column to ~35dp, so
-                    // "Partly cloudy" clipped to "Partl". This column
-                    // is 40dp ("100%" at 16sp is ~31dp) and frees 48dp
-                    // for the condition text. The blank pop line stays
-                    // so dry rows keep the same height as wet ones.
-                    Column(
-                        modifier = Modifier.width(36.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        // Daily icon is 40dp (Build 1: 32dp -> 40dp);
-                        // the 40dp column still fits it exactly.
-                        FgConditionIcon(
-                            condition = displayCondition,
-                            isDaytime = if (index == 0) isDaytimeNow else true,
-                            modifier = Modifier.size(36.dp),
-                            contentDescription = displayCondition.displayName
-                        )
-                        Text(
-                            text = if (pop > 0) "$pop%" else "",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp, fontFamily = InterFamily),
-                            color = FgTokens.Label,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-
-                    // Condition as a text column, not a bar: the tabular
-                    // form of the classic 3-day panels. Full word where
-                    // it fits (Build 1): dailyConditionLabel returns the
-                    // full display name when its estimated width fits
-                    // the condition column for this screen width, else
-                    // the 0.3.3 short code — the only fallback, never a
-                    // new abbreviation. The icon still announces the
-                    // full name (contentDescription above). The column
-                    // is 109dp at 411dp (every full word fits) and 58dp
-                    // at 360dp (the 10+ char words fall back); the full
-                    // budget lives in DailyShortCodes.kt.
+                    Text(
+                        text = if (pop > 0) "$pop%" else "",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFamily),
+                        fontWeight = FontWeight.SemiBold,
+                        color = FgColors.PopBlue,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.width(36.dp)
+                    )
                     Text(
                         text = dailyConditionLabel(displayCondition, screenWidthDp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = FgTokens.Label,
                         maxLines = 1,
-                        overflow = TextOverflow.Clip,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = 4.dp)
                     )
-
                     Text(
                         text = amountText,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodySmall,
                         color = FgTokens.SecondaryLabel,
                         textAlign = TextAlign.End,
-                        // Amount column is 50dp (Build 1: was 56dp; the
-                        // amount is labelSmall 11sp, so the longest
-                        // formatted amount — 8 chars, "99.99 in" /
-                        // "999.9 mm" — is ~45.8dp, leaving 4.2dp spare).
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.width(44.dp)
                     )
-
                     Text(
-                        text = "L $lo",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = lo,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = InterFamily),
                         color = FgTokens.SecondaryLabel,
                         textAlign = TextAlign.End,
-                        modifier = Modifier.width(48.dp)
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.width(34.dp)
                     )
-
                     Text(
-                        text = "H $hi",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = hi,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = InterFamily),
                         fontWeight = FontWeight.SemiBold,
                         color = FgTokens.Label,
                         textAlign = TextAlign.End,
-                        modifier = Modifier.width(48.dp)
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.width(34.dp)
                     )
                 }
             }
         }
     }
 }
+
+/**
+ * Daily-row day label: "Today", then "Thu 25" — weekday, space, day of
+ * month. (The old "Eee" pattern printed the localized weekday number
+ * with no space — "Thu05" — and wrapped in its column.)
+ */
+internal fun dailyDayLabel(index: Int, date: java.time.LocalDate): String =
+    if (index == 0) {
+        "Today"
+    } else {
+        DateTimeFormatter.ofPattern("EEE d", Locale.US).format(date)
+    }
 
 /**
  * 16-point compass label for a wind direction in degrees (0 = N).
@@ -1164,12 +1081,12 @@ private fun WeatherDetailsGrid(
     // the sub-value says so next to the category label.
     val uvState = uvCardState(uvIndex, isNight)
     val uvMainValue = when (uvState) {
-        UvCardState.Night -> "Night"
+        UvCardState.Night -> "0"
         is UvCardState.Daytime -> "${uvState.uvIndexMax.roundToInt()}"
         UvCardState.Unknown -> "--"
     }
     val uvSubValue = when (uvState) {
-        UvCardState.Night -> "No UV after dark"
+        UvCardState.Night -> "Night"
         is UvCardState.Daytime -> "${FgColors.uvCategory(uvState.uvIndexMax)} - today's max"
         UvCardState.Unknown -> "--"
     }
@@ -1206,9 +1123,9 @@ private fun WeatherDetailsGrid(
                         Icon(
                             imageVector = FgIcons.ArrowUpward,
                             contentDescription = "Wind blowing to ${compassPoint((windDir + 180).toDouble())}",
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = FgTokens.Accent,
                             modifier = Modifier
-                                .size(24.dp)
+                                .size(20.dp)
                                 .rotate(windDir.toFloat() + 180f)
                         )
                     }
@@ -1290,21 +1207,7 @@ private fun DetailMiniCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = title,
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                    )
-                }
+                FgSectionTitle(text = title, icon = icon)
                 trailing?.invoke()
             }
 
@@ -1312,19 +1215,24 @@ private fun DetailMiniCard(
 
             Text(
                 text = mainValue,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontSize = 28.sp,
+                    lineHeight = 32.sp
+                ),
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = FgTokens.Label,
+                maxLines = 1,
+                softWrap = false
             )
 
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
                 text = subValue,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                style = MaterialTheme.typography.bodySmall,
+                color = FgTokens.SecondaryLabel,
                 maxLines = 1,
-                overflow = TextOverflow.Clip
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -1354,19 +1262,17 @@ private fun AirAndPollenSummaryCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Air quality",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = FgTokens.SecondaryLabel
-                )
+                FgSectionTitle(text = "Air quality", icon = FgIcons.Air)
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = if (aqi != null) "AQI $aqi" else "AQI --",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontSize = 28.sp,
+                            lineHeight = 32.sp
+                        ),
+                        fontWeight = FontWeight.SemiBold,
+                        color = FgTokens.Label
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Surface(
@@ -1388,15 +1294,15 @@ private fun AirAndPollenSummaryCard(
                 Text(
                     text = (state?.airQuality?.healthGuidance ?: "Air quality data is unavailable."),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    color = FgTokens.SecondaryLabel
                 )
             }
 
             Icon(
-                imageVector = FgIcons.ChevronDown,
+                imageVector = FgIcons.ChevronRight,
                 contentDescription = "View Air Quality details",
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                modifier = Modifier.rotate(270f)
+                tint = FgTokens.TertiaryLabel,
+                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -1433,12 +1339,7 @@ private fun SunAndMoonSummaryCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Sun & moon dynamics",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = FgTokens.SecondaryLabel
-                )
+                FgSectionTitle(text = "Sun & Moon", icon = FgIcons.Moon)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Sunrise reads the Frontglass sun (Build 1); sunset
@@ -1483,10 +1384,10 @@ private fun SunAndMoonSummaryCard(
             }
 
             Icon(
-                imageVector = FgIcons.ChevronDown,
+                imageVector = FgIcons.ChevronRight,
                 contentDescription = "View Sun and Moon details",
-                tint = FgTokens.SecondaryLabel,
-                modifier = Modifier.rotate(270f)
+                tint = FgTokens.TertiaryLabel,
+                modifier = Modifier.size(18.dp)
             )
         }
     }

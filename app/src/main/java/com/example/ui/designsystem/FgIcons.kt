@@ -50,6 +50,8 @@ object FgIcons {
     val ChevronDown: ImageVector by lazy { strokeIcon("chevron-down", "M4.2 9.2L12 16.4l7.8-7.2" to 2.0f) }
     val ChevronUp: ImageVector by lazy { strokeIcon("chevron-up", "M4.2 14.8L12 7.6l7.8 7.2" to 2.0f) }
     val ChevronRight: ImageVector by lazy { strokeIcon("chevron-right", "M9.2 4.2L16.4 12l-7.2 7.8" to 2.0f) }
+    val ChevronLeft: ImageVector by lazy { strokeIcon("chevron-left", "M14.8 4.2L7.6 12l7.2 7.8" to 2.0f) }
+    val Clock: ImageVector by lazy { strokeIcon("clock", "M12 3.2a8.8 8.8 0 1 0 0 17.6a8.8 8.8 0 1 0 0-17.6" to 1.7f, "M12 7.5V12l3 2" to 1.8f) }
     val ArrowDropDown: ImageVector get() = ChevronDown
     val ArrowUpward: ImageVector by lazy { strokeIcon("arrow-up", "M12 19V5M5.5 11.5L12 5l6.5 6.5" to 1.9f) }
     val Cloud: ImageVector by lazy { strokeIcon("cloud", "M7 18.5h10.2a4 4 0 0 0 .8-7.9A6 6 0 0 0 6.4 12 3.6 3.6 0 0 0 7 18.5Z" to 1.7f) }

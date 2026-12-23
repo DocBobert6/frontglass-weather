@@ -10,10 +10,12 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.os.SystemClock
 import android.util.Log
+import android.view.Gravity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.domain.model.Place
+import com.example.ui.designsystem.FgTokens
 import com.example.data.mapper.FutureFrameAvailability
 import com.example.data.mapper.FutureTailResult
 import com.example.data.mapper.capFutureFrames
@@ -69,6 +71,7 @@ import org.maplibre.android.geometry.LatLngQuad
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.BackgroundLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
@@ -122,7 +125,7 @@ import org.maplibre.geojson.Point
  *   held across refresh (the old image stays visible until the new
  *   one decodes), and the WMTS tile grid — rebuilt with the resolved
  *   scan time — is the fallback when WMS fails. Chrome is honest:
- *   "LOADING SATELLITE…" while resolving, "Satellite unavailable" +
+ *   "Loading satellite…" while resolving, "Satellite unavailable" +
  *   RETRY only when there is no image to hold, and "GIBS WMS" /
  *   "GIBS tiles" + actual fetched bytes per switch.
  * - Pan/zoom/rotate are MapLibre's own gestures (on by default);
@@ -236,6 +239,10 @@ class RadarEngineController(
     private var mapLibreMap: MapLibreMap? = null
     private var loadedStyle: Style? = null
 
+    /** Basemap appearance (1.0.1): light gray base + dark-ink labels
+     *  in light mode, dark gray base + light-ink labels in dark. */
+    private var darkAppearance: Boolean = FgTokens.dark
+
     private val liveFrameLayers = mutableListOf<RasterLayer>()
     private val futureFrameLayers = mutableListOf<RasterLayer>()
     private val libreWxrFrameLayers = mutableListOf<RasterLayer>()
@@ -256,7 +263,7 @@ class RadarEngineController(
     private var blipLayer: SymbolLayer? = null
 
     /** Esri reference (city labels) layer (0.4.1): the RasterLayer
-     *  drawing the `Reference/World_Boundaries_and_Places` tiles
+     *  drawing the paired Esri gray-reference tiles
      *  above every radar family, below the blip. Null until the
      *  style loads (or when adding it failed). */
     private var referenceLayer: RasterLayer? = null
@@ -520,6 +527,19 @@ class RadarEngineController(
             // zoom, so a radar pinch-out could never move at all).
             map.setMinZoomPreference(RADAR_ENGINE_ZOOM_MIN.toDouble())
             map.setMaxZoomPreference(RADAR_ENGINE_ZOOM_MAX.toDouble())
+            // Attribution + logo small and clear of the tab capsule
+            // and the bottom scrubber card (1.0.1): bottom-left, lifted
+            // above both. Compass below the top control row.
+            val density = context.resources.displayMetrics.density
+            fun dp(value: Int): Int = (value * density).toInt()
+            map.uiSettings.apply {
+                setLogoGravity(Gravity.BOTTOM or Gravity.START)
+                setLogoMargins(dp(16), 0, 0, dp(248))
+                setAttributionGravity(Gravity.BOTTOM or Gravity.START)
+                setAttributionMargins(dp(64), 0, 0, dp(248))
+                setCompassGravity(Gravity.TOP or Gravity.END)
+                setCompassMargins(0, dp(124), dp(16), 0)
+            }
             // GIBS time here is ONLY the initial value baked into the
             // style JSON — it is never displayed. Phase 3 resolves the
             // real per-layer scan time by probing (WmsSatellite)
@@ -527,7 +547,7 @@ class RadarEngineController(
             // sources with the probed time on fallback.
             val gibsTime = gibsTimestamp(now)
             map.setStyle(
-                Style.Builder().fromJson(buildRadarStyleJson(gibsTime, gibsTime)),
+                Style.Builder().fromJson(buildRadarStyleJson(gibsTime, gibsTime, darkAppearance)),
                 Style.OnStyleLoaded { style ->
                     loadedStyle = style
                     Log.i(TAG, "style loaded: raster-only JSON OK")
@@ -546,6 +566,70 @@ class RadarEngineController(
         resolveLiveLoop()
         startTicker()
         startRefreshTimer()
+    }
+
+    /**
+     * Appearance flipped while the radar is open (1.0.1): swap the
+     * basemap and reference-label sources to the paired light/dark
+     * Esri services in place. The basemap layer re-inserts below the
+     * satellite layers (its JSON position); the reference re-adds on
+     * top with its visibility re-applied, blip above it. No-op when
+     * the appearance did not change or the style has not loaded (the
+     * style JSON is built from the then-current appearance).
+     */
+    fun onAppearanceChanged(dark: Boolean) {
+        if (dark == darkAppearance) return
+        darkAppearance = dark
+        val style = loadedStyle ?: return
+        try {
+            (style.getLayer("radar-background") as? BackgroundLayer)?.setProperties(
+                PropertyFactory.backgroundColor(
+                    Color.parseColor(
+                        if (dark) RADAR_ENGINE_DARK_BG else RADAR_ENGINE_LIGHT_BG
+                    )
+                )
+            )
+            style.removeLayer(RADAR_ENGINE_BASEMAP_LAYER_ID)
+            style.removeSource(RADAR_ENGINE_BASEMAP_SOURCE_ID)
+            style.addSource(
+                RasterSource(
+                    RADAR_ENGINE_BASEMAP_SOURCE_ID,
+                    TileSet("2.2.0", basemapTileTemplate(dark)),
+                    256
+                )
+            )
+            style.addLayerBelow(
+                RasterLayer(RADAR_ENGINE_BASEMAP_LAYER_ID, RADAR_ENGINE_BASEMAP_SOURCE_ID)
+                    .withProperties(
+                        PropertyFactory.rasterResampling(Property.RASTER_RESAMPLING_LINEAR)
+                    ),
+                RADAR_ENGINE_SAT_VIS_LAYER_ID
+            )
+            if (referenceLayer != null) {
+                style.removeLayer(RADAR_ENGINE_REFERENCE_LAYER_ID)
+                style.removeSource(RADAR_ENGINE_REFERENCE_SOURCE_ID)
+                style.addSource(
+                    RasterSource(
+                        RADAR_ENGINE_REFERENCE_SOURCE_ID,
+                        TileSet("2.2.0", referenceTileTemplate(dark)),
+                        256
+                    )
+                )
+                referenceLayer = RasterLayer(
+                    RADAR_ENGINE_REFERENCE_LAYER_ID, RADAR_ENGINE_REFERENCE_SOURCE_ID
+                ).withProperties(
+                    PropertyFactory.visibility(
+                        if (referenceLayerVisible) Property.VISIBLE else Property.NONE
+                    ),
+                    PropertyFactory.rasterResampling(Property.RASTER_RESAMPLING_LINEAR)
+                )
+                style.addLayer(referenceLayer!!)
+                ensureBlipOnTop()
+            }
+            Log.i(TAG, "basemap swapped to ${if (dark) "dark" else "light"} appearance")
+        } catch (e: Exception) {
+            Log.w(TAG, "basemap appearance swap failed: ${e.javaClass.simpleName}: ${e.message}")
+        }
     }
 
     // -- MapView lifecycle (forwarded by RadarEngineTab from the host
@@ -658,7 +742,8 @@ class RadarEngineController(
                 style.addSource(source)
                 val layer = RasterLayer(radarLiveFrameLayerId(i), radarLiveFrameSourceId(i))
                     .withProperties(
-                        PropertyFactory.rasterOpacity(0f)
+                        PropertyFactory.rasterOpacity(0f),
+                        PropertyFactory.rasterResampling(Property.RASTER_RESAMPLING_LINEAR)
                     )
                 style.addLayer(layer)
                 liveFrameLayers.add(layer)
@@ -694,10 +779,16 @@ class RadarEngineController(
             style.addSource(mrmsSourceB!!)
             mrmsLayerA = RasterLayer(
                 radarMrmsLayerId(RADAR_ENGINE_MRMS_SLOT_A), RADAR_ENGINE_MRMS_SLOT_A
-            ).withProperties(PropertyFactory.rasterOpacity(0f))
+            ).withProperties(
+                    PropertyFactory.rasterOpacity(0f),
+                    PropertyFactory.rasterResampling(Property.RASTER_RESAMPLING_LINEAR)
+                )
             mrmsLayerB = RasterLayer(
                 radarMrmsLayerId(RADAR_ENGINE_MRMS_SLOT_B), RADAR_ENGINE_MRMS_SLOT_B
-            ).withProperties(PropertyFactory.rasterOpacity(0f))
+            ).withProperties(
+                    PropertyFactory.rasterOpacity(0f),
+                    PropertyFactory.rasterResampling(Property.RASTER_RESAMPLING_LINEAR)
+                )
             style.addLayer(mrmsLayerA!!)
             style.addLayer(mrmsLayerB!!)
             Log.i(TAG, "added MRMS ImageSources A/B, bbox ${radarBboxToParam(mrmsBbox)} (1.5x)")
@@ -724,10 +815,16 @@ class RadarEngineController(
             style.addSource(satSourceB!!)
             satLayerA = RasterLayer(
                 radarSatWmsLayerId(RADAR_ENGINE_SAT_WMS_SLOT_A), RADAR_ENGINE_SAT_WMS_SLOT_A
-            ).withProperties(PropertyFactory.rasterOpacity(0f))
+            ).withProperties(
+                    PropertyFactory.rasterOpacity(0f),
+                    PropertyFactory.rasterResampling(Property.RASTER_RESAMPLING_LINEAR)
+                )
             satLayerB = RasterLayer(
                 radarSatWmsLayerId(RADAR_ENGINE_SAT_WMS_SLOT_B), RADAR_ENGINE_SAT_WMS_SLOT_B
-            ).withProperties(PropertyFactory.rasterOpacity(0f))
+            ).withProperties(
+                    PropertyFactory.rasterOpacity(0f),
+                    PropertyFactory.rasterResampling(Property.RASTER_RESAMPLING_LINEAR)
+                )
             style.addLayer(satLayerA!!)
             style.addLayer(satLayerB!!)
             Log.i(TAG, "added satellite WMS ImageSources A/B")
@@ -764,13 +861,16 @@ class RadarEngineController(
         try {
             val referenceSource = RasterSource(
                 RADAR_ENGINE_REFERENCE_SOURCE_ID,
-                TileSet("2.2.0", RADAR_ENGINE_REFERENCE_TILE_TEMPLATE),
+                TileSet("2.2.0", referenceTileTemplate(darkAppearance)),
                 256
             )
             style.addSource(referenceSource)
             referenceLayer = RasterLayer(
                 RADAR_ENGINE_REFERENCE_LAYER_ID, RADAR_ENGINE_REFERENCE_SOURCE_ID
-            ).withProperties(PropertyFactory.visibility(Property.VISIBLE))
+            ).withProperties(
+                PropertyFactory.visibility(Property.VISIBLE),
+                PropertyFactory.rasterResampling(Property.RASTER_RESAMPLING_LINEAR)
+            )
             style.addLayer(referenceLayer!!)
             referenceLayerVisible = true
             Log.i(TAG, "added Esri reference (city labels) layer")
@@ -876,6 +976,7 @@ class RadarEngineController(
         val layer = RasterLayer(radarFutureFrameLayerId(index), radarFutureFrameSourceId(index))
             .withProperties(
                 PropertyFactory.rasterOpacity(0f),
+                PropertyFactory.rasterResampling(Property.RASTER_RESAMPLING_LINEAR),
                 PropertyFactory.visibility(Property.NONE)
             )
         style.addLayer(layer)
@@ -948,7 +1049,10 @@ class RadarEngineController(
                 style.addSource(source)
                 val layer = RasterLayer(
                     radarLibreWxrFrameLayerId(i), radarLibreWxrFrameSourceId(i)
-                ).withProperties(PropertyFactory.rasterOpacity(0f))
+                ).withProperties(
+                    PropertyFactory.rasterOpacity(0f),
+                    PropertyFactory.rasterResampling(Property.RASTER_RESAMPLING_LINEAR)
+                )
                 style.addLayer(layer)
                 libreWxrFrameLayers.add(layer)
             }
@@ -2067,7 +2171,10 @@ class RadarEngineController(
             source.prefetchZoomDelta = 0
             style.addSource(source)
             val layer = RasterLayer(layerId, sourceId)
-                .withProperties(PropertyFactory.rasterOpacity(0f))
+                .withProperties(
+                    PropertyFactory.rasterOpacity(0f),
+                    PropertyFactory.rasterResampling(Property.RASTER_RESAMPLING_LINEAR)
+                )
             style.addLayerBelow(layer, radarLiveFrameLayerId(0))
             if (isVisible) satVisLayer = layer else satIrLayer = layer
             Log.i(TAG, "rebuilt satellite tile source $sourceId @ $gibsTime")
@@ -3132,10 +3239,10 @@ class RadarEngineController(
             // Satellite chrome is driven by the satellite state, not
             // the loop store: a satellite visit can load while the
             // loop is still loading behind it, and must never show
-            // "LOADING LOOP…" for a satellite fetch. Cost is the
+            // "Loading loop…" for a satellite fetch. Cost is the
             // whole switch's actual bytes (probes included), via the
             // satellite generation — never the loop's generation.
-            uiStatusText = if (satState == SatState.LOADING) "LOADING SATELLITE…" else null
+            uiStatusText = if (satState == SatState.LOADING) "Loading satellite…" else null
             uiUnavailableText = if (satState == SatState.UNAVAILABLE) {
                 "Satellite unavailable"
             } else {
@@ -3156,8 +3263,8 @@ class RadarEngineController(
             return
         }
         uiStatusText = when (store.state) {
-            LiveLoopState.LOADING -> "LOADING LOOP…"
-            LiveLoopState.WAITING_NEXT -> "WAITING FOR NEXT FRAME…"
+            LiveLoopState.LOADING -> "Loading loop…"
+            LiveLoopState.WAITING_NEXT -> "Waiting for next frame…"
             else -> null
         }
         uiUnavailableText = if (store.state == LiveLoopState.UNAVAILABLE) {

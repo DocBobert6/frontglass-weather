@@ -19,7 +19,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 
 /**
- * Liquid Glass for the control layer only (header pill, ticker pill,
+ * Liquid Glass for the control layer only (header pill,
  * tab capsule, radar segmented control and map buttons). Content cards
  * and rows are opaque and never get glass. Regular variant by default;
  * solid-frost fallback below API 33, when Reduce Transparency is on, or
@@ -45,8 +45,8 @@ fun Modifier.glassSurface(
     val useGlass = backdrop != null && !FgTokens.reduceTransparency && GlassCapability.blurSupported
     val edge = when {
         FgTokens.increaseContrast -> FgTokens.Border
-        FgTokens.dark -> Color(0x33FFFFFF)
-        else -> Color(0x24000000)
+        FgTokens.dark -> Color(0x4DFFFFFF)
+        else -> Color(0x33000000)
     }
     return if (useGlass) {
         val surface = tint ?: FgTokens.GlassSurface

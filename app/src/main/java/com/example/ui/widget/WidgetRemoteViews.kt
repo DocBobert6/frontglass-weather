@@ -21,7 +21,8 @@ import java.util.Locale
  *
  * - [R.layout.widget_main]: the 2x2 square default (stretches to 4x2) —
  *   logo box, condition icon + big Inter temp, place, condition,
- *   high/low, updated line, and the ticker-blue strip with one fact.
+ *   high/low and the updated line. (The ticker strip was removed
+ *   in 1.0.1 with the in-app ticker.)
  * - [R.layout.widget_strip]: the 4x1 hourly strip — place name plus
  *   4–6 hour columns ([stripHourCount] by placement width).
  * - [R.layout.widget_radar]: the static composited radar bitmap plus
@@ -239,7 +240,6 @@ object WidgetRemoteViews {
         )
         if (state == null) {
             views.setViewVisibility(R.id.widget_main_content, View.GONE)
-            views.setViewVisibility(R.id.widget_main_ticker, View.GONE)
             views.setViewVisibility(R.id.widget_main_empty, View.VISIBLE)
             setBitmapText(
                 views, context, R.id.widget_main_empty_text,
@@ -290,12 +290,6 @@ object WidgetRemoteViews {
             views, context, R.id.widget_main_updated,
             display.updatedText, WidgetTextFace.Small, sizing.updatedSp,
             R.color.fg_label, sizing.maxTextWidthDp
-        )
-        // Ticker strip: one fact per update, swapped on refresh.
-        setBitmapText(
-            views, context, R.id.widget_main_ticker_text,
-            state.tickerFact(), WidgetTextFace.Small, sizing.tickerSp,
-            R.color.fg_label, sizing.maxWideWidthDp
         )
         return views
     }

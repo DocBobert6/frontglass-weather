@@ -112,7 +112,7 @@ class WidgetBitmapTextTest {
     fun testBitmapFitsBinderBudget_textRunFits() {
         // A big-temp run at Pixel density: ~200x100px is ~80 KB.
         assertTrue(bitmapFitsBinderBudget(200, 100))
-        // Even a full-width ticker run fits on its own.
+        // Even a full-width text run fits on its own.
         assertTrue(bitmapFitsBinderBudget(800, 40))
     }
 

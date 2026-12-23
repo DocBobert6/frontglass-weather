@@ -9,7 +9,6 @@ import com.example.ui.widget.MAIN_ICON_DP
 import com.example.ui.widget.MAIN_LOGO_SP
 import com.example.ui.widget.MAIN_PLACE_SP
 import com.example.ui.widget.MAIN_TEMP_SP
-import com.example.ui.widget.MAIN_TICKER_SP
 import com.example.ui.widget.MAIN_UPDATED_SP
 import com.example.ui.widget.STRIP_ICON_DP
 import com.example.ui.widget.STRIP_LABEL_SP
@@ -277,13 +276,12 @@ class WidgetAppIconArtworkTest {
         // These were already aligned and must not drift: place 13sp
         // (app 22sp at the widget's scale), condition / high-low 12sp
         // (app titleMedium 16sp), updated 10sp (app labelSmall 11sp),
-        // logo 12sp and ticker 11sp (app label sizes).
+        // logo 12sp (app label size).
         assertEquals(13f, MAIN_PLACE_SP)
         assertEquals(12f, MAIN_CONDITION_SP)
         assertEquals(12f, MAIN_HIGHLOW_SP)
         assertEquals(10f, MAIN_UPDATED_SP)
         assertEquals(12f, MAIN_LOGO_SP)
-        assertEquals(11f, MAIN_TICKER_SP)
         // Strip: label 11sp IS the app's labelSmall 11sp; temp 15sp
         // is within 1sp of the app's titleMedium 16sp; icon 28dp
         // against the app's 32dp. Icon sizes are pinned: 44dp main,

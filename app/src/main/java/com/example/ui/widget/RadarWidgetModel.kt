@@ -5,7 +5,7 @@ import com.example.data.mapper.RadarFrame
 import com.example.data.mapper.RadarRange
 import com.example.data.mapper.mrmsFrameTimesFromServiceInfoJson
 import com.example.data.mapper.radarRangeFrames
-import com.example.ui.radar.engine.RADAR_ENGINE_BASEMAP_TILE_TEMPLATE
+import com.example.ui.radar.engine.RADAR_ENGINE_BASEMAP_DARK_TILE_TEMPLATE
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -237,12 +237,12 @@ fun radarWidgetTileGrid(
 
 /**
  * One Esri dark-gray basemap tile URL. The template is the engine's
- * own ([RADAR_ENGINE_BASEMAP_TILE_TEMPLATE], Esri `{z}/{y}/{x}`
+ * own ([RADAR_ENGINE_BASEMAP_DARK_TILE_TEMPLATE], Esri `{z}/{y}/{x}`
  * order — y before x); this only substitutes the three placeholders,
  * never a second copy of the host.
  */
 fun esriBasemapTileUrl(zoom: Int, tileX: Int, tileY: Int): String =
-    RADAR_ENGINE_BASEMAP_TILE_TEMPLATE
+    RADAR_ENGINE_BASEMAP_DARK_TILE_TEMPLATE
         .replace("{z}", zoom.toString())
         .replace("{y}", tileY.toString())
         .replace("{x}", tileX.toString())

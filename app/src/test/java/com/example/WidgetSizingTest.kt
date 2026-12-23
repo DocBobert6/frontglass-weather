@@ -99,10 +99,11 @@ class WidgetSizingTest {
     @Test
     fun `stack heights match the layout arithmetic`() {
         // Main at scale 1: logo 20.4 + icon row 54.8 + lines 64.4 +
-        // ticker 21.2 + chrome 24 = 184.8 (audit #4 item D: the hero
-        // temp went 34sp -> 44sp, so the icon row is max(44, 54.8)).
-        assertFloatEquals(184.8f, mainStackHeightDp(1.0f), 0.5f)
-        assertFloatEquals(277.2f, mainStackHeightDp(1.5f), 0.5f)
+        // chrome 18 = 157.6 (1.0.1: the ticker strip and its height
+        // are gone; audit #4 item D hero temp 44sp, icon row
+        // max(44, 54.8)).
+        assertFloatEquals(157.6f, mainStackHeightDp(1.0f), 0.5f)
+        assertFloatEquals(236.4f, mainStackHeightDp(1.5f), 0.5f)
         // Strip at scale 1: place 16.4 + label 15.2 + icon 28 +
         // icon/temp gap 4 + temp 20 + padding 16 = 99.6.
         assertFloatEquals(99.6f, stripStackHeightDp(1.0f), 0.5f)
@@ -132,7 +133,6 @@ class WidgetSizingTest {
         assertFloatEquals(12f, sizing.highLowSp)
         assertFloatEquals(10f, sizing.updatedSp)
         assertFloatEquals(12f, sizing.logoSp)
-        assertFloatEquals(11f, sizing.tickerSp)
     }
 
     @Test

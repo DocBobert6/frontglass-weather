@@ -185,7 +185,6 @@ const val MAIN_PLACE_SP: Float = 13f
 const val MAIN_CONDITION_SP: Float = 12f
 const val MAIN_HIGHLOW_SP: Float = 12f
 const val MAIN_UPDATED_SP: Float = 10f
-const val MAIN_TICKER_SP: Float = 11f
 
 /** Strip widget hour icon, dp (widget_strip.xml, 28dp). */
 const val STRIP_ICON_DP: Float = 28f
@@ -223,9 +222,10 @@ fun widgetDpToPx(dp: Float, density: Float): Int =
 /**
  * The main widget's content-stack height at [scale], in dp:
  * logo box + icon/temp row + place + condition + high/low +
- * updated + ticker + root padding (8dp each side) + the place
- * (2dp) and ticker (6dp) top margins. At scale 1.0 this is
- * ~185dp — taller than the 110dp declared minimum, which is why
+ * updated + root padding (8dp each side) + the place (2dp) top
+ * margin. (The ticker strip and its height left in 1.0.1.) At
+ * scale 1.0 this is ~158dp — taller than the 110dp declared
+ * minimum, which is why
  * the fit cap (not the bucket) governs a literal-minimum
  * placement; real 2-row allocations are ~280dp (measured).
  */
@@ -236,9 +236,8 @@ fun mainStackHeightDp(scale: Float): Float {
         widgetTextLineHeightDp(MAIN_CONDITION_SP) +
         widgetTextLineHeightDp(MAIN_HIGHLOW_SP) +
         widgetTextLineHeightDp(MAIN_UPDATED_SP)
-    val ticker = widgetTextLineHeightDp(MAIN_TICKER_SP) + 6f
-    val chrome = 16f + 2f + 6f
-    return (logo + iconRow + lines + ticker + chrome) * scale
+    val chrome = 16f + 2f
+    return (logo + iconRow + lines + chrome) * scale
 }
 
 /**
@@ -348,7 +347,6 @@ data class MainWidgetSizing(
     val conditionSp: Float,
     val highLowSp: Float,
     val updatedSp: Float,
-    val tickerSp: Float,
     /**
      * Max width of a short text run (place / condition / high-low /
      * updated / temp), in dp: the allocated width minus the 8dp
@@ -358,7 +356,7 @@ data class MainWidgetSizing(
      */
     val maxTextWidthDp: Float,
     /**
-     * Max width of the logo / ticker / empty-prompt runs, in dp:
+     * Max width of the logo / empty-prompt runs, in dp:
      * same allocated-width cap (the old fixed 320dp cap could
      * overflow any real placement).
      */
@@ -380,7 +378,6 @@ fun defaultMainWidgetSizing(): MainWidgetSizing = MainWidgetSizing(
     conditionSp = MAIN_CONDITION_SP,
     highLowSp = MAIN_HIGHLOW_SP,
     updatedSp = MAIN_UPDATED_SP,
-    tickerSp = MAIN_TICKER_SP,
     maxTextWidthDp = 180f,
     maxWideWidthDp = 320f,
     stackHeightDp = mainStackHeightDp(1.0f)
@@ -405,7 +402,6 @@ fun mainWidgetSizing(minWidthDp: Int, minHeightDp: Int): MainWidgetSizing {
         conditionSp = MAIN_CONDITION_SP * scale,
         highLowSp = MAIN_HIGHLOW_SP * scale,
         updatedSp = MAIN_UPDATED_SP * scale,
-        tickerSp = MAIN_TICKER_SP * scale,
         maxTextWidthDp = maxWidth,
         maxWideWidthDp = maxWidth,
         stackHeightDp = mainStackHeightDp(scale)

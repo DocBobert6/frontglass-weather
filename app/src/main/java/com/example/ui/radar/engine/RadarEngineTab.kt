@@ -25,8 +25,8 @@ import org.maplibre.android.maps.MapView
 /**
  * Phase 5 cutover — the engine IS the Radar tab.
  *
- * Hosts a [RadarEngineController] in the nav shell (ticker above,
- * tab capsule below, both owned by `WeatherNavDisplay`). The
+ * Hosts a [RadarEngineController] in the nav shell (tab capsule
+ * below, owned by `WeatherNavDisplay`). The
  * controller and the MapView live exactly as long as the tab is
  * composed: leaving the tab destroys the engine — the same reset the
  * old screen had, whose remembered loop state reset on every visit —
@@ -42,7 +42,6 @@ import org.maplibre.android.maps.MapView
 @Composable
 fun RadarEngineTab(
     place: Place?,
-    tickerVisible: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (place == null) {
@@ -75,6 +74,9 @@ fun RadarEngineTab(
     LaunchedEffect(place.id, place.point.lat, place.point.lon) {
         controller.onPlaceChanged(place)
     }
+    // Basemap follows appearance live (1.0.1).
+    val dark = FgTokens.dark
+    LaunchedEffect(dark) { controller.onAppearanceChanged(dark) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -103,7 +105,6 @@ fun RadarEngineTab(
         statusText = controller.uiStatusText,
         unavailableText = controller.uiUnavailableText,
         sourceLabel = controller.uiSourceLabel,
-        costText = controller.uiCostText,
         endNote = controller.uiEndNote,
         onSelectLayer = { controller.selectLayer(it) },
         onSelectRange = { controller.selectRange(it) },
@@ -115,7 +116,6 @@ fun RadarEngineTab(
         onZoomIn = { controller.zoomByStep(+1) },
         onZoomOut = { controller.zoomByStep(-1) },
         onRecenter = { controller.recenter() },
-        tickerVisible = tickerVisible,
         modifier = modifier
     )
 }

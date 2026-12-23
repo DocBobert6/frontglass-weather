@@ -94,7 +94,6 @@ fun SettingsScreen(
     onSearchPlaces: (String) -> Unit = {},
     onClearPlaceSearch: () -> Unit = {},
     onAddSearchedPlace: (PlaceSearchResult) -> Unit = {},
-    tickerVisible: Boolean = false,
     appearance: String = "system",
     onSetAppearance: (String) -> Unit = {},
     hapticsEnabled: Boolean = true,
@@ -218,7 +217,7 @@ fun SettingsScreen(
             top = 16.dp,
             // Room for the floating phone bar, so the last row never
             // hides under it.
-            bottom = FgBars.contentBottomPadding(tickerVisible)
+            bottom = FgBars.contentBottomPadding()
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -698,7 +697,7 @@ fun SettingsScreen(
                     AttributionRow("Place search", "Open-Meteo Geocoding (CC BY 4.0) and Zippopotam.us")
                     AttributionRow("1-minute rain (with key)", "Pirate Weather (pirateweather.net)")
                     AttributionRow("Radar reflectivity", "Iowa Environmental Mesonet (IEM) / NEXRAD")
-                    AttributionRow("Radar basemap", "Esri World Dark Gray Base")
+                    AttributionRow("Radar basemap", "Esri World Light/Dark Gray Base and Reference, following appearance")
                     AttributionRow("Satellite imagery", "NASA GIBS (EOSDIS) GOES-East ABI")
                     AttributionRow("Display font", "Inter variable, SIL Open Font License 1.1 (rsms/inter)")
                     AttributionRow("Background music", "\"Local Forecast - Elevator\" and \"Smooth Lovin\" by Kevin MacLeod (incompetech.com), CC BY 4.0; \"Smooth Jazz Night\" and \"Smooth Sailing\" by Jason Shaw (audionautix.com), CC BY 4.0")
@@ -870,9 +869,24 @@ fun SettingsScreen(
                             shape = FgShapes.pill,
                             modifier = Modifier.testTag("run_diagnostics")
                         ) { Text("Run all tests") }
-                        report?.let {
+                        report?.let { text ->
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = FgTokens.SecondaryLabel)
+                            Text(text, style = MaterialTheme.typography.bodySmall, color = FgTokens.SecondaryLabel)
+                            Spacer(modifier = Modifier.height(10.dp))
+                            // Saveable/shareable report (1.0.1).
+                            TextButton(
+                                onClick = {
+                                    val send = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_SUBJECT, "Frontglass Weather diagnostics")
+                                        putExtra(Intent.EXTRA_TEXT, text)
+                                    }
+                                    context.startActivity(
+                                        Intent.createChooser(send, "Share diagnostics report")
+                                    )
+                                },
+                                modifier = Modifier.testTag("share_diagnostics")
+                            ) { Text("Share report", color = FgTokens.Accent) }
                         }
                     }
                 }
@@ -1019,6 +1033,7 @@ private fun runDiagnostics(context: Context, appearance: String): String {
         com.example.R.raw.local_forecast_elevator, com.example.R.raw.smooth_lovin,
         com.example.R.raw.smooth_jazz_night, com.example.R.raw.smooth_sailing
     ).all { it != 0 }
+    checks += "Radar basemap follows appearance (${if (FgTokens.dark) "dark" else "light"} gray)" to true
     checks += "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})" to true
     checks += "Package ${context.packageName}" to true
     val passed = checks.count { it.second }

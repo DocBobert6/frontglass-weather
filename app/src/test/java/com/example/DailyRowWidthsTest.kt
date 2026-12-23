@@ -13,15 +13,15 @@ import org.junit.Test
  * Daily-row widths in Inter: full sentence-case condition names where
  * they fit, short codes only where they cannot. The width model is a
  * conservative 8.4dp per character at 15sp; the column is screen width
- * minus 292dp of list/card padding and fixed columns.
+ * minus 298dp of list/card padding and fixed columns (1.0.1).
  */
 class DailyRowWidthsTest {
 
     @Test
     fun columnWidthDerivation() {
-        assertEquals(292.0, 32.0 + 32.0 + (48.0 + 36.0 + 44.0 + 48.0 + 48.0) + 4.0, 0.001)
-        assertEquals(119f, dailyConditionColumnWidthDp(411f), 0.01f)
-        assertEquals(68f, dailyConditionColumnWidthDp(360f), 0.01f)
+        assertEquals(298.0, 32.0 + 32.0 + (56.0 + 26.0 + 36.0 + 44.0 + 34.0 + 34.0) + 4.0, 0.001)
+        assertEquals(113f, dailyConditionColumnWidthDp(411f), 0.01f)
+        assertEquals(62f, dailyConditionColumnWidthDp(360f), 0.01f)
         assertEquals(8.4f, estimatedConditionTextWidthDp("X"), 0.01f)
         assertEquals(109.2f, estimatedConditionTextWidthDp("Partly Cloudy"), 0.01f)
     }
@@ -70,7 +70,7 @@ class DailyRowWidthsTest {
 
     @Test
     fun midWidthBoundaryAt390dp() {
-        assertEquals(98f, dailyConditionColumnWidthDp(390f), 0.01f)
+        assertEquals(92f, dailyConditionColumnWidthDp(390f), 0.01f)
         assertEquals("T-storms", dailyConditionLabel(WeatherCondition.Thunderstorm, 390f))
         assertEquals("Pt cldy", dailyConditionLabel(WeatherCondition.PartlyCloudyDay, 390f))
         assertEquals("Heavy Rain", dailyConditionLabel(WeatherCondition.HeavyRain, 390f))

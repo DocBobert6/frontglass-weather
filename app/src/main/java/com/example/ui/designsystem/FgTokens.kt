@@ -57,7 +57,7 @@ object FgTokens {
     val SystemOrange: Color get() = if (dark) Color(0xFFFF9F0A) else Color(0xFFFF9500)
     val SystemYellow: Color get() = if (dark) Color(0xFFFFD60A) else Color(0xFFFFCC00)
     val SystemTeal: Color get() = if (dark) Color(0xFF64D2FF) else Color(0xFF5AC8FA)
-    val GlassSurface: Color get() = if (dark) Color(0xCC2C2C2E) else Color(0xCCFFFFFF)
+    val GlassSurface: Color get() = if (dark) Color(0xE62C2C2E) else Color(0xE6FFFFFF)
     val Shadow: Color = Color(0xFF000000)
 }
 
@@ -93,7 +93,7 @@ fun FgCard(
         shape = shape,
         color = color ?: FgTokens.Panel,
         tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
+        shadowElevation = 0.5.dp,
         border = BorderStroke(0.5.dp, FgTokens.Border)
     ) {
         Box(contentAlignment = Alignment.Center) {

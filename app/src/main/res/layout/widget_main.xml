@@ -132,22 +132,5 @@
 
     </LinearLayout>
 
-    <!-- Frontglass widget (RemoteViews). Text is bitmap-rendered Inter. -->
-    <LinearLayout
-        android:id="@+id/widget_main_ticker"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:background="@drawable/widget_ticker_bg"
-        android:gravity="center"
-        android:paddingTop="3dp"
-        android:paddingBottom="3dp">
-
-        <ImageView
-            android:id="@+id/widget_main_ticker_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-    </LinearLayout>
 
 </LinearLayout>

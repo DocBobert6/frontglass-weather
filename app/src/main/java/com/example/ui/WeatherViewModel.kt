@@ -372,8 +372,8 @@ class WeatherViewModel(
     }
 
     // Memoized: a fresh UnitFormatter on every call made every screen
-    // unskippable, so the shell's 6-second ticker rotation recomposed
-    // the whole Home list (and every other screen) each time it ticked.
+    // unskippable, so any shell recomposition recomposed the whole
+    // Home list (and every other screen).
     // The instance is recreated only when the unit flips.
     private var cachedUnitFormatter: UnitFormatter? = null
     private var cachedUnitFormatterMetric: Boolean? = null

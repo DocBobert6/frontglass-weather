@@ -138,3 +138,48 @@ private val PHASE_DATE_FORMATTER: DateTimeFormatter =
  */
 fun formatPhaseDate(date: LocalDate?): String =
     date?.let { PHASE_DATE_FORMATTER.format(it) } ?: "--"
+
+/**
+ * Human daylight line (1.0.1): "Daylight: 9 hr 26 min · same as
+ * yesterday", "· 1 min longer than yesterday", "· 2 min shorter than
+ * yesterday". Replaces the "9H 26M (+0 MIN)" readout.
+ */
+fun daylightSummary(dayLengthMinutes: Long?, deltaYesterdayMinutes: Long?): String {
+    if (dayLengthMinutes == null) return "Daylight: --"
+    val hours = dayLengthMinutes / 60
+    val minutes = dayLengthMinutes % 60
+    val base = "Daylight: $hours hr $minutes min"
+    val delta = deltaYesterdayMinutes ?: return base
+    return when {
+        delta == 0L -> "$base · same as yesterday"
+        delta == 1L -> "$base · 1 min longer than yesterday"
+        delta == -1L -> "$base · 1 min shorter than yesterday"
+        delta > 0 -> "$base · $delta min longer than yesterday"
+        else -> "$base · ${-delta} min shorter than yesterday"
+    }
+}
+
+/** One principal-phase cell: label, date, disc fraction, waxing flag. */
+data class PhaseCellData(
+    val label: String,
+    val date: LocalDate?,
+    val illuminatedFraction: Double,
+    val isWaxing: Boolean
+)
+
+/**
+ * The four next principal phases in chronological order from today
+ * (1.0.1 — the row used to run First/Full/Last/New regardless of
+ * date). Undated cells sort last, keeping their relative order.
+ */
+fun orderedPhaseCells(
+    firstQuarter: LocalDate?,
+    full: LocalDate?,
+    lastQuarter: LocalDate?,
+    new: LocalDate?
+): List<PhaseCellData> = listOf(
+    PhaseCellData("First quarter", firstQuarter, 0.5, true),
+    PhaseCellData("Full", full, 1.0, true),
+    PhaseCellData("Last quarter", lastQuarter, 0.5, false),
+    PhaseCellData("New", new, 0.0, false)
+).sortedWith(compareBy { it.date ?: LocalDate.MAX })

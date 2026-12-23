@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -47,24 +49,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.AlertSeverity
 
 /**
- * Floating-chrome metrics (mockup v5): header pill 52dp, ticker pill
- * 40dp sitting 12dp above the 56dp tab capsule, 16dp screen margins.
+ * Floating-chrome metrics (mockup v6): header pill 52dp, 56dp tab
+ * capsule, 16dp screen margins. No ticker: the rotating fact pill was
+ * a retro element and was removed in 1.0.1; the facts live in cards.
  */
 object FgBars {
     val barHeight: Dp = 56.dp
     val headerHeight: Dp = 52.dp
-    val tickerHeight: Dp = 40.dp
     val railWidth: Dp = 76.dp
 
-    /** Bottom clearance so scrolling content ends above the floating chrome. */
+    /** Bottom clearance so scrolling content ends above the tab capsule. */
     @Composable
-    fun contentBottomPadding(tickerVisible: Boolean = false): Dp {
+    fun contentBottomPadding(): Dp {
         val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        return barHeight + 12.dp + (if (tickerVisible) tickerHeight + 12.dp else 0.dp) + bottomInset
+        return barHeight + 12.dp + bottomInset
     }
 }
 
@@ -113,7 +116,12 @@ fun NavPillItem(
                     modifier = Modifier
                         .size(width = 52.dp, height = 32.dp)
                         .graphicsLayer { alpha = indicatorAlpha }
-                        .background(color = FgTokens.PanelLight, shape = FgShapes.pill)
+                        .shadow(elevation = 3.dp, shape = FgShapes.pill, clip = false)
+                        .background(
+                            color = if (FgTokens.dark) FgTokens.PanelLight else Color.White,
+                            shape = FgShapes.pill
+                        )
+                        .border(0.5.dp, FgTokens.Border, FgShapes.pill)
                 )
                 Icon(
                     imageVector = icon,
@@ -137,7 +145,7 @@ fun NavPillItem(
         Spacer(modifier = Modifier.height(1.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             color = if (selected) FgTokens.Accent else FgTokens.SecondaryLabel,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -152,6 +160,7 @@ fun GlassIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     containerColor: Color? = null,
+    size: Dp = 44.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -164,7 +173,7 @@ fun GlassIconButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(44.dp)
+            .size(size)
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .glassSurface(shape = CircleShape, tint = containerColor)
             .clip(CircleShape)
@@ -179,8 +188,9 @@ fun GlassIconButton(
 }
 
 /**
- * iOS segmented control in glass (radar layers, Air Quality / Sun & Moon):
- * 38dp track, raised selected thumb, 13sp Medium labels.
+ * iOS segmented control: grey track, raised white selected thumb with
+ * shadow (dark: raised panel-light thumb), 13sp Medium labels. The
+ * track keeps a glass fill so it stays legible over the radar map.
  */
 @Composable
 fun PillSegmentedControl(
@@ -193,7 +203,10 @@ fun PillSegmentedControl(
     Row(
         modifier = modifier
             .height(38.dp)
-            .glassSurface(shape = FgShapes.pill)
+            .glassSurface(
+                shape = FgShapes.pill,
+                tint = if (FgTokens.dark) Color(0xD93A3A3C) else Color(0xD9E5E5EA)
+            )
             .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -204,8 +217,20 @@ fun PillSegmentedControl(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .shadow(
+                        elevation = if (selected) 3.dp else 0.dp,
+                        shape = FgShapes.pill,
+                        clip = false
+                    )
                     .clip(FgShapes.pill)
-                    .background(if (selected) FgTokens.Panel else Color.Transparent, FgShapes.pill)
+                    .background(
+                        if (selected) {
+                            if (FgTokens.dark) Color(0xFF636366) else Color.White
+                        } else {
+                            Color.Transparent
+                        },
+                        FgShapes.pill
+                    )
                     .selectable(
                         selected = selected,
                         onClick = {
@@ -266,13 +291,46 @@ fun IosSwitch(
     }
 }
 
-/** Grouped-list section header: 13sp secondary, sentence case. */
+/**
+ * The one section-title style (1.0.1): 13sp semibold uppercase
+ * secondary, with an optional glyph. Grouped-list headers and in-card
+ * titles both use it, so every section reads the same way.
+ */
+@Composable
+fun FgSectionTitle(
+    text: String,
+    icon: ImageVector? = null,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = FgTokens.SecondaryLabel,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.5.sp),
+            fontWeight = FontWeight.SemiBold,
+            color = FgTokens.SecondaryLabel,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** Grouped-list section header, in the one section-title style. */
 @Composable
 fun FgSectionHeader(text: String, modifier: Modifier = Modifier) {
-    Text(
+    FgSectionTitle(
         text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = FgTokens.SecondaryLabel,
         modifier = modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp)
     )
 }

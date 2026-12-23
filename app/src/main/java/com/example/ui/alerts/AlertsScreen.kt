@@ -59,7 +59,6 @@ fun AlertsScreen(
     isStale: Boolean = false,
     placeName: String? = null,
     zoneId: ZoneId = ZoneId.systemDefault(),
-    tickerVisible: Boolean = false,
     // 3.1 notification deep link: the notified alert starts expanded and
     // the list scrolls to it. Null on a normal visit (first card opens).
     highlightAlertId: String? = null
@@ -98,7 +97,7 @@ fun AlertsScreen(
             top = 16.dp,
             // Room for the floating phone bar, so the last row never
             // hides under it.
-            bottom = FgBars.contentBottomPadding(tickerVisible)
+            bottom = FgBars.contentBottomPadding()
         ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {

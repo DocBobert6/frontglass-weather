@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -43,6 +44,8 @@ import com.example.data.mapper.shortMapLabel
 import com.example.domain.model.FullWeatherState
 import com.example.domain.model.RegionalPoint
 import com.example.ui.designsystem.FgCard
+import com.example.ui.designsystem.FgIcons
+import com.example.ui.designsystem.FgSectionTitle
 import com.example.ui.designsystem.FgShapes
 import com.example.ui.designsystem.FgTokens
 import com.example.ui.theme.InterFamily
@@ -73,12 +76,7 @@ fun RegionalMapForecast(
 
     FgCard(shape = FgShapes.medium, modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Regional forecast",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = FgTokens.Label
-            )
+            FgSectionTitle(text = "Regional forecast", icon = FgIcons.Map)
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -160,18 +158,22 @@ private fun RegionalStaticMap(
                             .offset { IntOffset(screenX.roundToInt(), screenY.roundToInt()) }
                             .size(tileSizeDp)
                     ) {
-                        // Esri World Dark Gray Base (dark, keyless) —
-                        // the same basemap the radar uses. It is the ONLY
-                        // tile layer here: the Esri reference layer
-                        // (World_Boundaries_and_Places) used to be drawn on
-                        // top, but it paints its own place names
-                        // ("Dayton", "Lexington") under our overlay labels
-                        // and the two collide (audit fix C). The base keeps
-                        // the geography and its own administrative
-                        // boundaries, so the map still reads as a map.
+                        // Esri gray base follows appearance (1.0.1):
+                        // Light Gray Base in light mode, Dark Gray Base
+                        // in dark — the same pairing the radar uses. It
+                        // is the ONLY tile layer here: the Esri reference
+                        // layer paints its own place names under our
+                        // overlay labels and the two collide (audit fix
+                        // C). The base keeps the geography and its own
+                        // administrative boundaries.
+                        val baseService = if (FgTokens.dark) {
+                            "World_Dark_Gray_Base"
+                        } else {
+                            "World_Light_Gray_Base"
+                        }
                         AsyncImage(
                             model = ImageRequest.Builder(context)
-                                .data("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/$REGIONAL_MAP_ZOOM/$tileY/$tileX")
+                                .data("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/$baseService/MapServer/tile/$REGIONAL_MAP_ZOOM/$tileY/$tileX")
                                 .crossfade(true)
                                 .build(),
                             contentDescription = "Map tile",
@@ -195,7 +197,7 @@ private fun RegionalStaticMap(
                 // Neighbours are smaller and dimmer so they do not
                 // compete with the yellow temps at small sizes; the
                 // centre keeps its larger, brighter highlight.
-                val dotColor = if (point.isCentre) FgTokens.Label else FgTokens.Label.copy(alpha = 0.55f)
+                val dotColor = if (point.isCentre) FgTokens.Accent else mapLabelColor().copy(alpha = 0.55f)
 
                 Surface(
                     color = dotColor,
@@ -244,17 +246,20 @@ private fun RegionalCityLabel(
     point: RegionalPoint,
     unitFormatter: UnitFormatter
 ) {
+    // Label ink follows the basemap, not the app label token: dark ink
+    // with a white halo on the light base, white ink with a dark halo
+    // on the dark base (1.0.1 — black-on-dark was the reported bug).
     val hardShadow = Shadow(
-        offset = Offset(1f, 1f),
-        color = FgTokens.Shadow,
-        blurRadius = 0f
+        offset = Offset(0f, 0f),
+        color = if (FgTokens.dark) Color.Black else Color.White,
+        blurRadius = 6f
     )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = shortMapLabel(point.label),
             style = MaterialTheme.typography.labelSmall.copy(shadow = hardShadow),
             fontWeight = FontWeight.Bold,
-            color = FgTokens.Label,
+            color = mapLabelColor(),
             maxLines = 1,
             overflow = TextOverflow.Clip
         )
@@ -271,11 +276,16 @@ private fun RegionalCityLabel(
                 text = (point.tempC?.let { unitFormatter.formatTemperature(it) } ?: "--"),
                 style = MaterialTheme.typography.titleMedium.copy(shadow = hardShadow, fontFamily = InterFamily),
                 fontWeight = FontWeight.Bold,
-                color = FgTokens.Label
+                color = mapLabelColor()
             )
         }
     }
 }
+
+/** City-label ink for the current basemap (see RegionalCityLabel). */
+@Composable
+private fun mapLabelColor(): Color =
+    if (FgTokens.dark) Color.White else Color(0xFF1C1C1E)
 
 /**
  * Where a point's label goes, as a top-left offset in panel pixels.

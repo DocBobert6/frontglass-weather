@@ -35,6 +35,8 @@ import com.example.ui.designsystem.FgBars
 import com.example.ui.designsystem.FgColors
 import com.example.ui.designsystem.FgShapes
 import com.example.ui.designsystem.FgCard
+import com.example.ui.designsystem.FgIcons
+import com.example.ui.designsystem.FgSectionTitle
 import com.example.ui.designsystem.FgTokens
 import com.example.ui.widget.glyphSafe
 import kotlin.math.roundToInt
@@ -43,7 +45,6 @@ import kotlin.math.roundToInt
 fun AirPollenScreen(
     airQuality: AirQuality?,
     pollen: PollenData?,
-    tickerVisible: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     // No AQI from the provider means "unavailable" — never a made-up 28/Good.
@@ -63,20 +64,15 @@ fun AirPollenScreen(
             top = 16.dp,
             // Room for the floating phone bar, so the last row never
             // hides under it.
-            bottom = FgBars.contentBottomPadding(tickerVisible)
+            bottom = FgBars.contentBottomPadding()
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Column {
+                FgSectionTitle(text = "Air quality", icon = FgIcons.Air)
                 Text(
-                    text = "Air quality",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = FgTokens.Label
-                )
-                Text(
-                    text = "Open-meteo air quality",
+                    text = "Open-Meteo air quality",
                     style = MaterialTheme.typography.labelSmall,
                     color = FgTokens.SecondaryLabel
                 )
@@ -175,7 +171,7 @@ fun AirPollenScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "SOURCE: ${(airQuality?.source ?: "Open-Meteo Air Quality")}",
+                        text = "Source: ${(airQuality?.source ?: "Open-Meteo Air Quality")}",
                         style = MaterialTheme.typography.labelSmall,
                         color = FgTokens.SecondaryLabel
                     )
@@ -185,12 +181,7 @@ fun AirPollenScreen(
 
         // Pollutant Details
         item {
-            Text(
-                text = "Pollutant concentration",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = FgTokens.Label
-            )
+            FgSectionTitle(text = "Pollutant concentration")
             Text(
                 text = "Current hour",
                 style = MaterialTheme.typography.labelSmall,
@@ -205,23 +196,23 @@ fun AirPollenScreen(
             ) {
                 PollutantCard(
                     title = "PM2.5",
-                    label = "Fine Dust",
-                    value = airQuality?.pm25?.let { glyphSafe("$it UG/M3") } ?: "--",
+                    label = "Fine dust",
+                    value = airQuality?.pm25?.let { glyphSafe("${it.roundToInt()} µg/m³") } ?: "--",
                     status = airQuality?.pm25?.let { if (it < 12.0) "Good" else "Moderate" } ?: "--",
                     modifier = Modifier.weight(1f)
                 )
 
                 PollutantCard(
                     title = "PM10",
-                    label = "Coarse Particles",
-                    value = airQuality?.pm10?.let { glyphSafe("$it UG/M3") } ?: "--",
+                    label = "Coarse particles",
+                    value = airQuality?.pm10?.let { glyphSafe("${it.roundToInt()} µg/m³") } ?: "--",
                     status = airQuality?.pm10?.let { if (it < 54.0) "Good" else "Moderate" } ?: "--",
                     modifier = Modifier.weight(1f)
                 )
 
                 PollutantCard(
                     title = "Ozone",
-                    label = "O3 Level",
+                    label = "O3 level",
                     value = airQuality?.ozonePpb?.let { glyphSafe("${it.roundToInt()} ppb") } ?: "--",
                     status = airQuality?.ozonePpb?.let { if (it < 54.0) "Good" else "Moderate" } ?: "--",
                     modifier = Modifier.weight(1f)
@@ -250,7 +241,7 @@ fun AirPollenScreen(
                         Text(
                             text = "Allergy index",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = FgTokens.Label
                         )
                         Spacer(modifier = Modifier.height(2.dp))
@@ -273,7 +264,7 @@ fun AirPollenScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "A simple index from today's air quality - pollen counts are unavailable, so they do not contribute. not a medical forecast.",
+                            text = "A simple index from today's air quality - pollen counts are unavailable, so they do not contribute. Not a medical forecast.",
                             style = MaterialTheme.typography.bodySmall,
                             color = FgTokens.SecondaryLabel
                         )
@@ -281,7 +272,7 @@ fun AirPollenScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Pollen counts are unavailable - there is no free US pollen source. the allergy index above runs on air quality alone.",
+                        text = "Pollen counts are unavailable — there is no free US pollen source. The allergy index above runs on air quality alone.",
                         style = MaterialTheme.typography.bodySmall,
                         color = FgTokens.SecondaryLabel
                     )

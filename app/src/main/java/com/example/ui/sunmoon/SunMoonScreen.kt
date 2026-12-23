@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +41,7 @@ import com.example.ui.designsystem.FgBars
 import com.example.ui.designsystem.FgIcons
 import com.example.ui.designsystem.FgColors
 import com.example.ui.designsystem.FgCard
+import com.example.ui.designsystem.FgSectionTitle
 import com.example.ui.designsystem.FgShapes
 import com.example.ui.designsystem.FgTokens
 import com.example.ui.home.FgSunIcon
@@ -59,7 +62,6 @@ fun SunMoonScreen(
     tomorrowSolar: SolarTimes? = null,
     zoneId: String? = null,
     placeName: String? = null,
-    tickerVisible: Boolean = false
 ) {
     val zone = remember(zoneId) {
         runCatching { ZoneId.of(zoneId ?: "") }.getOrDefault(ZoneId.systemDefault())
@@ -76,10 +78,9 @@ fun SunMoonScreen(
     val noonStr = solar?.solarNoon?.let { timeFormatter.format(it) } ?: "--"
     val dawnStr = solar?.civilDawn?.let { timeFormatter.format(it) } ?: "--"
     val duskStr = solar?.civilDusk?.let { timeFormatter.format(it) } ?: "--"
-
-    val dayHours = solar?.dayLengthMinutes?.div(60)
-    val dayMinutes = solar?.dayLengthMinutes?.rem(60)
-    val deltaMins = solar?.dayLengthDeltaYesterdayMinutes
+    val tomorrowNoonStr = tomorrowSolar?.solarNoon?.let { timeFormatter.format(it) } ?: "--"
+    val tomorrowDawnStr = tomorrowSolar?.civilDawn?.let { timeFormatter.format(it) } ?: "--"
+    val tomorrowDuskStr = tomorrowSolar?.civilDusk?.let { timeFormatter.format(it) } ?: "--"
 
     LazyColumn(
         modifier = modifier
@@ -91,24 +92,18 @@ fun SunMoonScreen(
             top = 16.dp,
             // Room for the floating phone bar, so the last row never
             // hides under it.
-            bottom = FgBars.contentBottomPadding(tickerVisible)
+            bottom = FgBars.contentBottomPadding()
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column {
-                Text(
-                    text = "Sun & moon dynamics",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = FgTokens.Label
-                )
-                Text(
-                    text = ("Sunrise, sunset and moon times" + (placeName?.let { " for $it" } ?: "")),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = FgTokens.SecondaryLabel
-                )
-            }
+            // The shell header carries the "Sun & Moon" title and back
+            // affordance; the screen keeps only the place subtitle.
+            Text(
+                text = ("Sunrise, sunset and moon times" + (placeName?.let { " for $it" } ?: "")),
+                style = MaterialTheme.typography.bodySmall,
+                color = FgTokens.SecondaryLabel
+            )
         }
 
         // Sun times as a classic table (R4): label + time rows, numbers in
@@ -117,36 +112,33 @@ fun SunMoonScreen(
         item {
             FgCard(shape = FgShapes.medium, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "Sun times",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = FgTokens.Label
-                    )
+                    FgSectionTitle(text = "Sun times")
 
                     Spacer(modifier = Modifier.height(12.dp))
 
                     // Tomorrow's sunrise/sunset sit beside today's, in
                     // the same table style. Missing tomorrow data
                     // renders as "--", never an invented time.
+                    // Every row carries both columns (1.0.1): today's
+                    // noon/dawn/dusk used to render in the Tomorrow
+                    // column because those rows were single-column.
                     SunTimeColumnHeader()
                     SunTimeRow2(label = "Sunrise", today = sunriseStr, tomorrow = tomorrowSunriseStr)
                     SunTimeRow2(label = "Sunset", today = sunsetStr, tomorrow = tomorrowSunsetStr)
-                    SunTimeRow(label = "Solar noon", time = noonStr)
-                    SunTimeRow(label = "Civil dawn", time = dawnStr)
-                    SunTimeRow(label = "Civil dusk", time = duskStr)
+                    SunTimeRow2(label = "Solar noon", today = noonStr, tomorrow = tomorrowNoonStr)
+                    SunTimeRow2(label = "Civil dawn", today = dawnStr, tomorrow = tomorrowDawnStr)
+                    SunTimeRow2(label = "Civil dusk", today = duskStr, tomorrow = tomorrowDuskStr)
 
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
-                        text = if (dayHours != null && dayMinutes != null && deltaMins != null) {
-                            "Daylight: ${dayHours}H ${dayMinutes}M (${if (deltaMins >= 0) "+$deltaMins MIN" else "$deltaMins MIN"})"
-                        } else {
-                            "Daylight: --"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = FgTokens.Label
+                        text = daylightSummary(
+                            solar?.dayLengthMinutes,
+                            solar?.dayLengthDeltaYesterdayMinutes
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = FgTokens.SecondaryLabel
                     )
                 }
             }
@@ -154,49 +146,40 @@ fun SunMoonScreen(
 
         // Golden Hour & Blue Hour Photography Bands
         item {
-            Text(
-                text = "Lighting & twilight phases",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = FgTokens.Label
-            )
+            FgSectionTitle(text = "Lighting and twilight")
         }
 
         item {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 TwilightCard(
-                    title = "Golden Hour",
+                    title = "Golden hour",
                     icon = FgSunIcon,
                     rawColors = true,
                     accentColor = FgTokens.Label,
                     morning = formatRange(solar?.goldenHourMorningStart, solar?.goldenHourMorningEnd, timeFormatter),
                     evening = formatRange(solar?.goldenHourEveningStart, solar?.goldenHourEveningEnd, timeFormatter),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).fillMaxHeight()
                 )
 
                 TwilightCard(
-                    title = "Blue Hour",
+                    title = "Blue hour",
                     icon = FgIcons.Twilight,
-                    accentColor = FgTokens.Border,
+                    accentColor = FgTokens.SystemTeal,
                     morning = formatRange(solar?.blueHourMorningStart, solar?.blueHourMorningEnd, timeFormatter),
                     evening = formatRange(solar?.blueHourEveningStart, solar?.blueHourEveningEnd, timeFormatter),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).fillMaxHeight()
                 )
             }
         }
 
         // Lunar phase
         item {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Lunar cycle",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = FgTokens.Label
-            )
+            FgSectionTitle(text = "Lunar cycle")
         }
 
         item {
@@ -226,15 +209,15 @@ fun SunMoonScreen(
                     Column {
                         Text(
                             text = phaseName,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = FgTokens.Label
                         )
 
                         Spacer(modifier = Modifier.height(4.dp))
 
                         Text(
-                            text = if (lunar != null) "$illPercent% ILLUMINATED DISK" else "--",
+                            text = if (lunar != null) "$illPercent% illuminated" else "--",
                             style = MaterialTheme.typography.bodyMedium,
                             color = FgTokens.SecondaryLabel
                         )
@@ -292,43 +275,29 @@ fun SunMoonScreen(
         item {
             FgCard(shape = FgShapes.medium, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "Next phases",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = FgTokens.Label
-                    )
+                    FgSectionTitle(text = "Next phases")
 
                     Spacer(modifier = Modifier.height(12.dp))
 
+                    // Chronological from today (1.0.1), not a fixed
+                    // First/Full/Last/New order.
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        PhaseCell(
-                            label = "First",
-                            date = lunar?.nextFirstQuarterDate,
-                            illuminatedFraction = 0.5,
-                            isWaxing = true
-                        )
-                        PhaseCell(
-                            label = "Full",
-                            date = lunar?.nextFullMoonDate,
-                            illuminatedFraction = 1.0,
-                            isWaxing = true
-                        )
-                        PhaseCell(
-                            label = "Last",
-                            date = lunar?.nextLastQuarterDate,
-                            illuminatedFraction = 0.5,
-                            isWaxing = false
-                        )
-                        PhaseCell(
-                            label = "New",
-                            date = lunar?.nextNewMoonDate,
-                            illuminatedFraction = 0.0,
-                            isWaxing = false
-                        )
+                        orderedPhaseCells(
+                            firstQuarter = lunar?.nextFirstQuarterDate,
+                            full = lunar?.nextFullMoonDate,
+                            lastQuarter = lunar?.nextLastQuarterDate,
+                            new = lunar?.nextNewMoonDate
+                        ).forEach { cell ->
+                            PhaseCell(
+                                label = cell.label,
+                                date = cell.date,
+                                illuminatedFraction = cell.illuminatedFraction,
+                                isWaxing = cell.isWaxing
+                            )
+                        }
                     }
                 }
             }
@@ -353,9 +322,10 @@ private fun PhaseCell(
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = FgTokens.Label
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = FgTokens.Label,
+            textAlign = TextAlign.Center
         )
         Text(
             text = formatPhaseDate(date),
@@ -403,7 +373,7 @@ private fun MoonDiscCanvas(
 
         if (!geometry.isFullyDark) {
             val litBrush = Brush.radialGradient(
-                colors = listOf(Color.White, Color(0xFFD9DEE8)),
+                colors = listOf(Color(0xFFFBFCFE), Color(0xFFC4CFDE)),
                 center = center + Offset(
                     x = if (geometry.litSideRight) r * 0.25f else -r * 0.25f,
                     y = -r * 0.2f
@@ -466,6 +436,28 @@ private fun MoonDiscCanvas(
             // surface mottling with depth, at low contrast against the
             // lit disc. Same positions and count as before.
             if (geometry.illuminatedFraction >= 0.9) {
+                // Flat mare patches: large soft blue-grey washes under
+                // the craters — richer surface, still flat shading,
+                // never a realistic scene (1.0.1).
+                for ((mx, my, mr) in listOf(
+                    Triple(-0.30f, -0.25f, 0.42f),
+                    Triple(0.35f, 0.05f, 0.36f),
+                    Triple(-0.05f, 0.45f, 0.30f)
+                )) {
+                    val mareCenter = center + Offset(mx * r, my * r)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF9FB0C4).copy(alpha = 0.35f),
+                                Color(0xFF9FB0C4).copy(alpha = 0f)
+                            ),
+                            center = mareCenter,
+                            radius = mr * r
+                        ),
+                        radius = mr * r,
+                        center = mareCenter
+                    )
+                }
                 val shade = FULL_MOON_CRATER_SHADE
                 for (crater in FULL_MOON_CRATERS) {
                     val craterCenter = center + Offset(
@@ -523,31 +515,6 @@ private fun MoonDiscCanvas(
     }
 }
 
-/** One row of the classic sun-times table: label left, time right. */
-@Composable
-private fun SunTimeRow(label: String, time: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = FgTokens.SecondaryLabel
-        )
-        Text(
-            text = time,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = FgTokens.Label
-        )
-    }
-}
-
 /** Header for the two-column sun-times rows: TODAY / TOMORROW. */
 @Composable
 private fun SunTimeColumnHeader() {
@@ -560,16 +527,16 @@ private fun SunTimeColumnHeader() {
         Spacer(modifier = Modifier.weight(1f))
         Text(
             text = "Today",
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
             color = FgTokens.SecondaryLabel,
             textAlign = TextAlign.End,
             modifier = Modifier.width(88.dp)
         )
         Text(
             text = "Tomorrow",
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
             color = FgTokens.SecondaryLabel,
             textAlign = TextAlign.End,
             modifier = Modifier.width(88.dp)
@@ -588,8 +555,7 @@ private fun SunTimeRow2(label: String, today: String, tomorrow: String) {
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.bodyMedium,
             color = FgTokens.SecondaryLabel,
             modifier = Modifier.weight(1f)
         )
@@ -639,7 +605,7 @@ private fun TwilightCard(
     rawColors: Boolean = false
 ) {
     FgCard(shape = FgShapes.medium, modifier = modifier) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = icon,
@@ -650,8 +616,8 @@ private fun TwilightCard(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
                     color = FgTokens.Label
                 )
             }
@@ -660,12 +626,12 @@ private fun TwilightCard(
 
             Text(
                 text = "Morning",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                style = MaterialTheme.typography.bodySmall,
                 color = FgTokens.SecondaryLabel
             )
             Text(
                 text = morning,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
                 fontWeight = FontWeight.SemiBold,
                 color = FgTokens.Label
             )
@@ -674,12 +640,12 @@ private fun TwilightCard(
 
             Text(
                 text = "Evening",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                style = MaterialTheme.typography.bodySmall,
                 color = FgTokens.SecondaryLabel
             )
             Text(
                 text = evening,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
                 fontWeight = FontWeight.SemiBold,
                 color = FgTokens.Label
             )
