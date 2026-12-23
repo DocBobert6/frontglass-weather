@@ -125,7 +125,11 @@ fun NavPillItem(
                         .graphicsLayer { alpha = indicatorAlpha }
                         .shadow(elevation = 3.dp, shape = FgShapes.pill, clip = false)
                         .background(
-                            color = if (FgTokens.dark) FgTokens.PanelLight else Color.White,
+                            color = when {
+                                FgTokens.dark -> FgTokens.PanelLight
+                                FgTokens.higform -> FgTokens.Panel
+                                else -> Color.White
+                            },
                             shape = FgShapes.pill
                         )
                         .border(0.5.dp, FgTokens.Border, FgShapes.pill)
@@ -213,7 +217,12 @@ fun PillSegmentedControl(
             .height(height)
             .glassSurface(
                 shape = FgShapes.pill,
-                tint = if (FgTokens.dark) Color(0xD93A3A3C) else Color(0xD9E5E5EA)
+                tint = when {
+                    FgTokens.higform && FgTokens.dark -> Color(0xD9243139)
+                    FgTokens.higform -> Color(0xD9D7E8EA)
+                    FgTokens.dark -> Color(0xD93A3A3C)
+                    else -> Color(0xD9E5E5EA)
+                }
             )
             .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -233,7 +242,12 @@ fun PillSegmentedControl(
                     .clip(FgShapes.pill)
                     .background(
                         if (selected) {
-                            if (FgTokens.dark) Color(0xFF636366) else Color.White
+                            when {
+                                FgTokens.higform && FgTokens.dark -> FgTokens.PanelLight
+                                FgTokens.higform -> FgTokens.Panel
+                                FgTokens.dark -> Color(0xFF636366)
+                                else -> Color.White
+                            }
                         } else {
                             Color.Transparent
                         },
@@ -265,7 +279,9 @@ fun PillSegmentedControl(
     }
 }
 
-/** iOS switch: 51x31 capsule, systemGreen on, gray fill off, white thumb. */
+/** iOS switch: 51x31 capsule, gray fill off, white thumb. On is
+ * systemGreen in HIGdroid; in HIGform the subject accent does all
+ * active work, switch included (green stays reserved for success). */
 @Composable
 fun IosSwitch(
     checked: Boolean,
@@ -282,7 +298,13 @@ fun IosSwitch(
         modifier = modifier
             .size(width = 51.dp, height = 31.dp)
             .clip(FgShapes.pill)
-            .background(if (checked) FgTokens.SystemGreen else FgTokens.SystemFill)
+            .background(
+                when {
+                    !checked -> FgTokens.SystemFill
+                    FgTokens.higform -> FgTokens.Accent
+                    else -> FgTokens.SystemGreen
+                }
+            )
             .toggleable(value = checked, role = Role.Switch) {
                 if (FgTokens.hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onCheckedChange(it)

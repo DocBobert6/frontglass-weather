@@ -76,6 +76,8 @@ class WeatherViewModel(
 
     val appearance: StateFlow<String> = settingsManager.appearanceFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "system")
+    val design: StateFlow<String> = settingsManager.designFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "higdroid")
     val hapticsEnabled: StateFlow<Boolean> = settingsManager.hapticsEnabledFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val reduceMotion: StateFlow<Boolean> = settingsManager.reduceMotionFlow
@@ -336,6 +338,9 @@ class WeatherViewModel(
 
     fun setAppearance(appearance: String) {
         viewModelScope.launch { settingsManager.setAppearance(appearance) }
+    }
+    fun setDesign(design: String) {
+        viewModelScope.launch { settingsManager.setDesign(design) }
     }
     fun setHapticsEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsManager.setHapticsEnabled(enabled) }

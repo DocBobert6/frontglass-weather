@@ -1,6 +1,6 @@
 # Frontglass Weather
 
-Frontglass Weather 1.0.4 (versionCode 5, package `app.frontglass.weather`)
+Frontglass Weather 1.1.0 (versionCode 6, package `app.frontglass.weather`)
 is an Android weather app with five tabs — Forecast, Radar, Alerts, Air
 Quality, and Settings — three home-screen widgets, and light and dark
 appearance. The release APK is arm64-only.
@@ -89,7 +89,9 @@ the map stays visible, with a one-line dBZ legend.
 
 ## Settings and accessibility
 
-Appearance can follow the system or stay light or dark. Settings also
+Appearance can follow the system or stay light or dark, and the design
+can be HIGdroid (the original) or HIGform, a warmer subject-colored
+skin over the same screens. Settings also
 include haptics, Reduce Motion, Reduce Transparency, and Increase
 Contrast. Reduce Transparency turns glass chrome into solid frost.
 Settings, Data sources & attribution carries the full source and

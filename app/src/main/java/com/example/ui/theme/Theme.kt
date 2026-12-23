@@ -16,6 +16,12 @@ object Appearance {
     const val DARK = "dark"
 }
 
+/** Design skin values (Settings -> Appearance -> Design, 1.1.0). */
+object DesignSkin {
+    const val HIGDROID = "higdroid"
+    const val HIGFORM = "higform"
+}
+
 /**
  * HIGdroid theme: semantic light/dark tokens (FgTokens), Inter type,
  * concentric radii. Material 3 is plumbing only — no M3 identity leaks:
@@ -24,6 +30,7 @@ object Appearance {
 @Composable
 fun FrontglassTheme(
     appearance: String = Appearance.SYSTEM,
+    design: String = DesignSkin.HIGDROID,
     increaseContrast: Boolean = false,
     reduceTransparency: Boolean = false,
     reduceMotion: Boolean = false,
@@ -37,6 +44,7 @@ fun FrontglassTheme(
         else -> systemDark
     }
     FgTokens.dark = dark
+    FgTokens.higform = design == DesignSkin.HIGFORM
     FgTokens.increaseContrast = increaseContrast
     FgTokens.reduceTransparency = reduceTransparency
     FgTokens.reduceMotion = reduceMotion

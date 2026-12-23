@@ -45,6 +45,9 @@ fun Modifier.glassSurface(
     val useGlass = backdrop != null && !FgTokens.reduceTransparency && GlassCapability.blurSupported
     val edge = when {
         FgTokens.increaseContrast -> FgTokens.Border
+        // HIGform: rim light only — a hairline of light on the lit edge.
+        FgTokens.higform && FgTokens.dark -> Color(0x47FFFFFF)
+        FgTokens.higform -> Color(0x99FFFFFF)
         FgTokens.dark -> Color(0x4DFFFFFF)
         else -> Color(0x33000000)
     }
@@ -58,7 +61,9 @@ fun Modifier.glassSurface(
                 effects = {
                     vibrancy()
                     blur(18.dp.toPx())
-                    if (GlassCapability.lensSupported) {
+                    // HIGform glass is matte frost: no lens refraction,
+                    // rim light only. HIGdroid keeps full Liquid Glass.
+                    if (!FgTokens.higform && GlassCapability.lensSupported) {
                         lens(12.dp.toPx(), 24.dp.toPx())
                     }
                 },

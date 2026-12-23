@@ -48,10 +48,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -620,12 +624,23 @@ private fun HeroWeatherCard(
     val highFormatted = unitFormatter.formatTemperature(todayDaily?.highC)
     val lowFormatted = unitFormatter.formatTemperature(todayDaily?.lowC)
 
-    FgCard(
-        shape = FgShapes.large,
-        modifier = Modifier
+    // HIGform (1.1.0): the hero is the screen's one material hero —
+    // a warm lit panel with softened ink and a serif display face for
+    // the temperature. HIGdroid keeps the flat opaque card, unchanged.
+    val heroModifier = if (FgTokens.higform) {
+        Modifier
+            .fillMaxWidth()
+            .shadow(elevation = 6.dp, shape = FgShapes.large, clip = false)
+            .clip(FgShapes.large)
+            .background(Brush.linearGradient(FgTokens.HeroGradient))
+            .border(0.5.dp, FgTokens.Border, FgShapes.large)
+            .testTag("hero_weather_card")
+    } else {
+        Modifier
             .fillMaxWidth()
             .testTag("hero_weather_card")
-    ) {
+    }
+    val heroContent: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -657,9 +672,16 @@ private fun HeroWeatherCard(
             // second trailing glyph and would want a larger shift.
             Text(
                 text = tempFormatted,
-                style = MaterialTheme.typography.displayLarge.copy(fontSize = 72.sp, lineHeight = 76.sp),
-                fontWeight = FontWeight.Bold,
-                color = FgTokens.Label,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 72.sp,
+                    lineHeight = 76.sp,
+                    // HIGform display face for hero numerals (platform
+                    // serif; a bundled display face is a later call).
+                    fontFamily = if (FgTokens.higform) FontFamily.Serif
+                    else MaterialTheme.typography.displayLarge.fontFamily
+                ),
+                fontWeight = if (FgTokens.higform) FontWeight.Medium else FontWeight.Bold,
+                color = if (FgTokens.higform) FgTokens.HeroInk else FgTokens.Label,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -673,7 +695,7 @@ private fun HeroWeatherCard(
                 text = description,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = FgTokens.Label
+                color = if (FgTokens.higform) FgTokens.HeroInk else FgTokens.Label
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -682,7 +704,7 @@ private fun HeroWeatherCard(
             Text(
                 text = "Feels like $feelsLikeFormatted   H: $highFormatted L: $lowFormatted",
                 style = MaterialTheme.typography.bodyMedium,
-                color = FgTokens.SecondaryLabel
+                color = if (FgTokens.higform) FgTokens.HeroSecondaryInk else FgTokens.SecondaryLabel
             )
 
             // Freshness detail lives here, under the hi/lo line.
@@ -691,10 +713,15 @@ private fun HeroWeatherCard(
                 Text(
                     text = freshnessText,
                     style = MaterialTheme.typography.labelSmall,
-                    color = FgTokens.SecondaryLabel
+                    color = if (FgTokens.higform) FgTokens.HeroSecondaryInk else FgTokens.SecondaryLabel
                 )
             }
         }
+    }
+    if (FgTokens.higform) {
+        Box(modifier = heroModifier) { heroContent() }
+    } else {
+        FgCard(shape = FgShapes.large, modifier = heroModifier) { heroContent() }
     }
 }
 

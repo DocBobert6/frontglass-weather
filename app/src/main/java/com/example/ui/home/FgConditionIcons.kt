@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.WeatherCondition
+import com.example.ui.designsystem.FgTokens
 
 /**
  * Flat condition glyphs in the iOS system palette (systemYellow sun,
@@ -25,17 +26,21 @@ import com.example.domain.model.WeatherCondition
 
 // Sun yellow, moon cream, cloud grey, cloud shade, rain blue,
 // snowflake pale blue, wind pale slate, highlight pale yellow.
-private val FgSunYellow = Color(0xFFFFCC00)
-private val FgSunHighlight = Color(0xFFFFE680)
-private val FgBoltYellow = Color(0xFFFFCC00)
-private val FgMoonCream = Color(0xFFF2F2F7)
-private val FgMoonCrater = Color(0xFFC7C7CC)
-private val FgCloudGrey = Color(0xFF9DB2C8)
-private val FgCloudShade = Color(0xFF7E93AC)
-private val FgRainBlue = Color(0xFF007AFF)
-private val FgSnowBlue = Color(0xFF5AC8FA)
-private val FgFogLine = Color(0xFF8E8E93)
-private val FgWindLine = Color(0xFF8E8E93)
+// HIGform (1.1.0): true subject color, no black anywhere — sun
+// plainly yellow-orange, cloud soft white/gray, rain blue-gray.
+// HIGdroid values are the 1.0.4 iOS system palette, unchanged.
+// Getters, resolved when each glyph is built for the active skin.
+private val FgSunYellow: Color get() = if (FgTokens.higform) Color(0xFFFFC93C) else Color(0xFFFFCC00)
+private val FgSunHighlight: Color get() = if (FgTokens.higform) Color(0xFFFFF3B0) else Color(0xFFFFE680)
+private val FgBoltYellow: Color get() = if (FgTokens.higform) Color(0xFFF5A623) else Color(0xFFFFCC00)
+private val FgMoonCream: Color get() = if (FgTokens.higform) Color(0xFFF2D98C) else Color(0xFFF2F2F7)
+private val FgMoonCrater: Color get() = if (FgTokens.higform) Color(0xFFDFB95E) else Color(0xFFC7C7CC)
+private val FgCloudGrey: Color get() = if (FgTokens.higform) Color(0xFFF4F6F7) else Color(0xFF9DB2C8)
+private val FgCloudShade: Color get() = if (FgTokens.higform) Color(0xFFC9D4D8) else Color(0xFF7E93AC)
+private val FgRainBlue: Color get() = if (FgTokens.higform) Color(0xFF3F9FD8) else Color(0xFF007AFF)
+private val FgSnowBlue: Color get() = if (FgTokens.higform) Color(0xFF7FC4E8) else Color(0xFF5AC8FA)
+private val FgFogLine: Color get() = if (FgTokens.higform) Color(0xFF9FB2B5) else Color(0xFF8E8E93)
+private val FgWindLine: Color get() = if (FgTokens.higform) Color(0xFF7FA8B5) else Color(0xFF8E8E93)
 private val FgOutline = Color.Transparent
 
 /**
@@ -43,7 +48,7 @@ private val FgOutline = Color.Transparent
  * highlight ellipse — the emulator's sun. Rays are drawn first so the
  * disc covers their inner base chords; the highlight sits on top.
  */
-val FgSunIcon: ImageVector = ImageVector.Builder(
+val FgSunIcon: ImageVector get() = ImageVector.Builder(
     name = "FgSun",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -117,7 +122,7 @@ val FgSunIcon: ImageVector = ImageVector.Builder(
  * night shows moon + stars). The moon is a disc, not a crescent, so
  * clear night can never read as partly night.
  */
-val FgMoonIcon: ImageVector = ImageVector.Builder(
+val FgMoonIcon: ImageVector get() = ImageVector.Builder(
     name = "FgMoon",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -190,7 +195,7 @@ val FgMoonIcon: ImageVector = ImageVector.Builder(
  * with an offset disc cut out of its right side, so the inner curve is
  * a real outlined edge, not a painted-over hole.
  */
-val FgNightsStayIcon: ImageVector = ImageVector.Builder(
+val FgNightsStayIcon: ImageVector get() = ImageVector.Builder(
     name = "FgNightsStay",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -235,7 +240,7 @@ val FgNightsStayIcon: ImageVector = ImageVector.Builder(
  * bottom-right. The sun is small but keeps its triangular rays, so the
  * glyph still reads as sun-behind-cloud, never as clear.
  */
-val FgPartlyDayIcon: ImageVector = ImageVector.Builder(
+val FgPartlyDayIcon: ImageVector get() = ImageVector.Builder(
     name = "FgPartlyDay",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -325,7 +330,7 @@ val FgPartlyDayIcon: ImageVector = ImageVector.Builder(
  * bottom-right, with one small star. The crescent is EvenOdd (two
  * discs), the cloud NonZero — separate paths, as before.
  */
-val FgPartlyNightIcon: ImageVector = ImageVector.Builder(
+val FgPartlyNightIcon: ImageVector get() = ImageVector.Builder(
     name = "FgPartlyNight",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -387,7 +392,7 @@ val FgPartlyNightIcon: ImageVector = ImageVector.Builder(
  * band along the bottom — the emulator's shaded cloud. The internal
  * arc strokes read as the Frontglass line shading.
  */
-val FgCloudIcon: ImageVector = ImageVector.Builder(
+val FgCloudIcon: ImageVector get() = ImageVector.Builder(
     name = "FgCloud",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -431,7 +436,7 @@ val FgCloudIcon: ImageVector = ImageVector.Builder(
  * Fog / haze: grey cloud shifted up + three horizontal ground lines
  * beneath — cloud + lines, never a plain overcast cloud.
  */
-val FgFogIcon: ImageVector = ImageVector.Builder(
+val FgFogIcon: ImageVector get() = ImageVector.Builder(
     name = "FgFog",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -482,7 +487,7 @@ val FgFogIcon: ImageVector = ImageVector.Builder(
  * streaks slanting down-left. One glyph for all three — the plan
  * groups them under the same artwork.
  */
-val FgRainIcon: ImageVector = ImageVector.Builder(
+val FgRainIcon: ImageVector get() = ImageVector.Builder(
     name = "FgRain",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -542,7 +547,7 @@ val FgRainIcon: ImageVector = ImageVector.Builder(
  * static rain streaks fall with
  * it (rain offset).
  */
-val FgThunderstormIcon: ImageVector = ImageVector.Builder(
+val FgThunderstormIcon: ImageVector get() = ImageVector.Builder(
     name = "FgThunderstorm",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -605,7 +610,7 @@ val FgThunderstormIcon: ImageVector = ImageVector.Builder(
  * Snow / sleet / freezing rain: grey shaded cloud + three six-spoke
  * snowflakes below. A snowflake, never a raindrop.
  */
-val FgSnowIcon: ImageVector = ImageVector.Builder(
+val FgSnowIcon: ImageVector get() = ImageVector.Builder(
     name = "FgSnow",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -676,7 +681,7 @@ val FgSnowIcon: ImageVector = ImageVector.Builder(
  * style-matched wind glyph (Material's Air is a set of straight
  * arrows; this one is drawn in the Frontglass line language).
  */
-val FgWindIcon: ImageVector = ImageVector.Builder(
+val FgWindIcon: ImageVector get() = ImageVector.Builder(
     name = "FgWind",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
@@ -711,7 +716,7 @@ fun FgConditionIcon(
     modifier: Modifier = Modifier,
     contentDescription: String? = null
 ) {
-    val icon = remember(condition, isDaytime) { getWeatherIcon(condition, isDaytime) }
+    val icon = remember(condition, isDaytime, FgTokens.higform) { getWeatherIcon(condition, isDaytime) }
     // Optical-size normalization (1.0.3, Robert's 1.0.2 screenshot):
     // the sun's filled disc + rays fill their viewport and read much
     // larger than the cloud glyphs at the same box size, and the

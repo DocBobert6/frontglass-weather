@@ -115,6 +115,7 @@ class MainActivity : ComponentActivity() {
             val regionalPoints by viewModel.regionalPoints.collectAsStateWithLifecycle()
             val musicEnabled by viewModel.musicEnabled.collectAsStateWithLifecycle()
             val appearance by viewModel.appearance.collectAsStateWithLifecycle()
+            val design by viewModel.design.collectAsStateWithLifecycle()
             val hapticsEnabled by viewModel.hapticsEnabled.collectAsStateWithLifecycle()
             val reduceMotion by viewModel.reduceMotion.collectAsStateWithLifecycle()
             val reduceTransparency by viewModel.reduceTransparency.collectAsStateWithLifecycle()
@@ -147,6 +148,7 @@ class MainActivity : ComponentActivity() {
 
             FrontglassTheme(
                 appearance = appearance,
+                design = design,
                 increaseContrast = increaseContrast,
                 reduceTransparency = reduceTransparency,
                 reduceMotion = reduceMotion,
@@ -168,6 +170,8 @@ class MainActivity : ComponentActivity() {
                     onToggleMusic = remember(musicEnabled) { { viewModel.setMusicEnabled(!musicEnabled) } },
                     appearance = appearance,
                     onSetAppearance = remember(viewModel) { { value: String -> viewModel.setAppearance(value) } },
+                    design = design,
+                    onSetDesign = remember(viewModel) { { value: String -> viewModel.setDesign(value) } },
                     hapticsEnabled = hapticsEnabled,
                     onSetHapticsEnabled = remember(viewModel) { { enabled: Boolean -> viewModel.setHapticsEnabled(enabled) } },
                     reduceMotion = reduceMotion,

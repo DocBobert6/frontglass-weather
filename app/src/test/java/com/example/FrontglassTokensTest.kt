@@ -57,6 +57,7 @@ class FrontglassTokensTest {
     @Test
     fun semanticTokens_lightAndDark() {
         FgTokens.increaseContrast = false
+        FgTokens.higform = false
         FgTokens.dark = false
         assertEquals(Color(0xFFF2F2F7), FgTokens.Background)
         assertEquals(Color(0xFFFFFFFF), FgTokens.Panel)
@@ -77,5 +78,45 @@ class FrontglassTokensTest {
         assertEquals(Color(0xFF30D158), FgTokens.SystemGreen)
         assertEquals(Color(0xE62C2C2E), FgTokens.GlassSurface)
         FgTokens.dark = false
+    }
+
+    private fun luminance(c: Color): Double {
+        fun lin(v: Float): Double {
+            val d = v.toDouble()
+            return if (d <= 0.03928) d / 12.92 else Math.pow((d + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * lin(c.red) + 0.7152 * lin(c.green) + 0.0722 * lin(c.blue)
+    }
+
+    /** HIGform skin (1.1.0): light is light, ink softened, accent teal. */
+    @Test
+    fun higformTokens_lightIsLightAndInkSoftened() {
+        FgTokens.increaseContrast = false
+        FgTokens.higform = true
+        FgTokens.dark = false
+        assertEquals(Color(0xFFE7EFEA), FgTokens.Background)
+        assertEquals(Color(0xFFFCFAF5), FgTokens.Panel)
+        assertEquals(Color(0xFF2E3A3C), FgTokens.Label)
+        assertEquals(Color(0xFF0E6E8C), FgTokens.Accent)
+        assertEquals(Color(0xFF4A4033), FgTokens.HeroInk)
+        // v1.1 lightness floors: raised >= ~0.75, ground >= ~0.65.
+        assertTrue("raised surface must read light", luminance(FgTokens.Panel) >= 0.75)
+        assertTrue("ground must read light", luminance(FgTokens.Background) >= 0.65)
+        // v1.2: ink is softened, never deep black, still AA on panel.
+        assertTrue(FgTokens.Label != Color.Black)
+        assertTrue(FgTokens.HeroInk != Color.Black)
+        val contrast = (luminance(FgTokens.Panel) + 0.05) / (luminance(FgTokens.Label) + 0.05)
+        assertTrue("label contrast $contrast below AA", contrast >= 4.5)
+        val heroContrast = (luminance(FgTokens.HeroGradient[1]) + 0.05) /
+            (luminance(FgTokens.HeroInk) + 0.05)
+        assertTrue("hero ink contrast $heroContrast below AA", heroContrast >= 4.5)
+
+        FgTokens.dark = true
+        assertEquals(Color(0xFF0D1417), FgTokens.Background)
+        assertEquals(Color(0xFF1A2429), FgTokens.Panel)
+        assertEquals(Color(0xFF3FB6D9), FgTokens.Accent)
+        assertEquals(Color(0xFFF4ECD9), FgTokens.HeroInk)
+        FgTokens.dark = false
+        FgTokens.higform = false
     }
 }

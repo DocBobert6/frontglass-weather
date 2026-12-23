@@ -96,6 +96,8 @@ fun SettingsScreen(
     onAddSearchedPlace: (PlaceSearchResult) -> Unit = {},
     appearance: String = "system",
     onSetAppearance: (String) -> Unit = {},
+    design: String = "higdroid",
+    onSetDesign: (String) -> Unit = {},
     hapticsEnabled: Boolean = true,
     onSetHapticsEnabled: (Boolean) -> Unit = {},
     reduceMotion: Boolean = false,
@@ -293,6 +295,24 @@ fun SettingsScreen(
                             options = listOf("System", "Light", "Dark"),
                             selectedIndex = when (appearance) { "light" -> 1; "dark" -> 2; else -> 0 },
                             onSelect = { onSetAppearance(listOf("system", "light", "dark")[it]) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "Design",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = FgTokens.Label
+                        )
+                        Text(
+                            text = "HIGform keeps the same screens in a warmer, subject-colored design.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FgTokens.SecondaryLabel
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        PillSegmentedControl(
+                            options = listOf("HIGdroid", "HIGform"),
+                            selectedIndex = if (design == "higform") 1 else 0,
+                            onSelect = { onSetDesign(listOf("higdroid", "higform")[it]) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(modifier = Modifier.height(8.dp))

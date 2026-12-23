@@ -21,6 +21,7 @@ class SettingsManager(private val context: Context) {
         val KEY_PIRATE_WEATHER_API_KEY = stringPreferencesKey("pirate_weather_api_key")
         val KEY_MUSIC_ENABLED = booleanPreferencesKey("music_enabled")
         val KEY_APPEARANCE = stringPreferencesKey("appearance")
+        val KEY_DESIGN = stringPreferencesKey("design")
         val KEY_HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val KEY_REDUCE_TRANSPARENCY = booleanPreferencesKey("reduce_transparency")
@@ -73,6 +74,12 @@ class SettingsManager(private val context: Context) {
     // Appearance: "system" (default), "light", or "dark".
     val appearanceFlow: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[KEY_APPEARANCE] ?: "system"
+    }
+
+    // Design skin (1.1.0): "higdroid" (default, including upgraders
+    // with no stored value) or "higform".
+    val designFlow: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[KEY_DESIGN] ?: "higdroid"
     }
     val hapticsEnabledFlow: Flow<Boolean> = context.dataStore.data.map { it[KEY_HAPTICS_ENABLED] ?: true }
     val reduceMotionFlow: Flow<Boolean> = context.dataStore.data.map { it[KEY_REDUCE_MOTION] ?: false }
@@ -151,6 +158,9 @@ class SettingsManager(private val context: Context) {
 
     suspend fun setAppearance(appearance: String) {
         context.dataStore.edit { it[KEY_APPEARANCE] = appearance }
+    }
+    suspend fun setDesign(design: String) {
+        context.dataStore.edit { it[KEY_DESIGN] = design }
     }
     suspend fun setHapticsEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_HAPTICS_ENABLED] = enabled }
