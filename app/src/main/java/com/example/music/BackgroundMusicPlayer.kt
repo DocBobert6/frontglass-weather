@@ -11,7 +11,7 @@ import kotlin.random.Random
 
 /**
  * Background music: two bundled track sets in res/raw — Smooth Jazz
- * (four CC BY 4.0 tracks by Kevin MacLeod and Jason Shaw) and Retro
+ * (four CC BY 4.0 tracks by Shane Ivers) and Retro
  * (four AI-generated tracks from the ws4kp project; see
  * licenses/MUSIC.md) — played at a low fixed volume, in random
  * order, ONLY while the app is in the foreground.
@@ -39,10 +39,10 @@ class BackgroundMusicPlayer(context: Context) {
 
         /** Smooth Jazz set (default), in res/raw. */
         val SMOOTH_JAZZ_TRACKS: List<Int> = listOf(
-            R.raw.local_forecast_elevator,
-            R.raw.smooth_lovin,
-            R.raw.smooth_jazz_night,
-            R.raw.smooth_sailing
+            R.raw.opening_move,
+            R.raw.rendezvous,
+            R.raw.signs_to_nowhere,
+            R.raw.streetlight_serenade
         )
 
         /** Retro set, in res/raw. */

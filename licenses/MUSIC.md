@@ -7,30 +7,33 @@ its own license.
 
 ## Smooth Jazz set (default)
 
-## Kevin MacLeod
+Four original instrumental jazz tracks by Shane Ivers
+(Silverman Sound Studios, https://www.silvermansound.com),
+each licensed under Creative Commons Attribution 4.0
+International (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
 
-- "Local Forecast - Elevator" — Kevin MacLeod (incompetech.com).
-  Licensed under Creative Commons: By Attribution 4.0.
-  https://creativecommons.org/licenses/by/4.0/
-- "Smooth Lovin" — Kevin MacLeod (incompetech.com).
-  Licensed under Creative Commons: By Attribution 4.0.
-  https://creativecommons.org/licenses/by/4.0/
+Verified at each track's source page on 2026-12-23; every page
+states "MP3 · Creative Commons BY 4.0" and "Any project, personal
+or commercial":
 
-Source: https://incompetech.com/
+- "Opening Move" (2:27) — Shane Ivers.
+  https://www.silvermansound.com/free-music/opening-move
+- "Rendezvous" (2:09) — Shane Ivers.
+  https://www.silvermansound.com/free-music/rendezvous
+- "Signs To Nowhere" (3:31) — Shane Ivers.
+  https://www.silvermansound.com/free-music/signs-to-nowhere
+- "Streetlight Serenade" (2:54) — Shane Ivers.
+  https://www.silvermansound.com/free-music/streetlight-serenade
 
-## Jason Shaw
+Attribution: Music by Shane Ivers - https://www.silvermansound.com
 
-- "Smooth Jazz Night" — Jason Shaw (audionautix.com).
-  Licensed under Creative Commons Attribution 4.0 International.
-  https://creativecommons.org/licenses/by/4.0/
-- "Smooth Sailing" — Jason Shaw (audionautix.com).
-  Licensed under Creative Commons Attribution 4.0 International.
-  https://creativecommons.org/licenses/by/4.0/
+Changes made for the app (CC BY 4.0 permits adaptation): each
+recording was loudness-matched to about -16 LUFS integrated
+(gain only, -2.4 to -7.3 dB, no other processing) and re-encoded
+as 160 kbps MP3. Playback volume is reduced further in the app.
 
-Source: https://audionautix.com/
-
-No changes were made to the recordings. Playback volume is reduced in
-the app, and the tracks are part of the Frontglass Weather application.
+This set replaced the previous Smooth Jazz tracks in 1.2.0.
 
 ## Retro set
 

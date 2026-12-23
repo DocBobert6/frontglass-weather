@@ -149,9 +149,10 @@ changing app data.
 
 Two track sets rotate at low volume while the app is open, chosen
 in Settings, Music, independent of the design: Smooth Jazz (the
-default; four CC BY 4.0 tracks — "Local Forecast - Elevator" and
-"Smooth Lovin" by Kevin MacLeod, "Smooth Jazz Night" and "Smooth
-Sailing" by Jason Shaw) or Retro (four AI-generated tracks from
+default; four CC BY 4.0 tracks by Shane Ivers — "Opening Move",
+"Rendezvous", "Signs To Nowhere", and "Streetlight Serenade",
+loudness-matched and re-encoded at 160 kbps for the app) or Retro
+(four AI-generated tracks from
 the ws4kp project). Switching sets while music plays starts a
 track from the new set at once. Full credits are in
 `licenses/MUSIC.md` and in the app.

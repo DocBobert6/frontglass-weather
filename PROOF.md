@@ -22,7 +22,7 @@ Version 1.2.0, versionCode 7, package `app.frontglass.weather`.
 | Depthform | Layered lit ground, raised matte-paper cards, sky-lit hero, steel-sky accent; dark is the OLED variant (true black, edge separation) |
 | Retro | Flat navy broadcast palette pinned in light and dark, 1dp borders, 4/6/8dp radii, glass off, condensed OFL type, outlined icons with shimmer, rotating fact bar in the reserved ticker slot |
 | CRT radar (Retro) | Aura radar tuning ported (scanlines, grille, tint, vignette, grain, fringe, 0.5dp softness, thresholded bloom), final stage over the 1.0.2 smoothing/palette chain, below chrome |
-| Music sets | Smooth Jazz (CC BY 4.0, default) or Retro (ws4kp AI-generated tracks, MIT project), independent of skin |
+| Music sets | Smooth Jazz (Shane Ivers, CC BY 4.0, default; new set in 1.2.0, loudness-matched, 160 kbps) or Retro (ws4kp AI-generated tracks, MIT project), independent of skin |
 
 ## Named deviations and ceilings
 

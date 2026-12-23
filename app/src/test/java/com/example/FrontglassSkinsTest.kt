@@ -177,6 +177,20 @@ class FrontglassSkinsTest {
         assertEquals("retro", MusicSet.normalize("retro"))
         assertEquals("Smooth Jazz", MusicSet.labelFor(null))
         assertEquals("Retro", MusicSet.labelFor("retro"))
+        // Each set bundles four distinct tracks; the sets do not
+        // overlap, and unknown values fall back to Smooth Jazz.
+        // (Attribution for every bundled track: licenses/MUSIC.md
+        // and Settings, Data sources & attribution.)
+        val jazz = com.example.music.BackgroundMusicPlayer.SMOOTH_JAZZ_TRACKS
+        val retro = com.example.music.BackgroundMusicPlayer.RETRO_TRACKS
+        assertEquals(4, jazz.size)
+        assertEquals(4, jazz.toSet().size)
+        assertEquals(4, retro.size)
+        assertEquals(4, retro.toSet().size)
+        assertTrue(jazz.intersect(retro.toSet()).isEmpty())
+        assertEquals(jazz, com.example.music.BackgroundMusicPlayer.tracksFor("smooth_jazz"))
+        assertEquals(jazz, com.example.music.BackgroundMusicPlayer.tracksFor("unknown"))
+        assertEquals(retro, com.example.music.BackgroundMusicPlayer.tracksFor("retro"))
     }
 
     @Test

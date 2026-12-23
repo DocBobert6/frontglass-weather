@@ -780,7 +780,7 @@ fun SettingsScreen(
                     AttributionRow("Satellite imagery", "NASA GIBS (EOSDIS) GOES-East ABI")
                     AttributionRow("Display font", "Inter variable, SIL Open Font License 1.1 (rsms/inter)")
                     AttributionRow("Retro fonts", "Fjalla One and Barlow Condensed, SIL Open Font License 1.1")
-                    AttributionRow("Background music — Smooth Jazz", "\"Local Forecast - Elevator\" and \"Smooth Lovin\" by Kevin MacLeod (incompetech.com), CC BY 4.0; \"Smooth Jazz Night\" and \"Smooth Sailing\" by Jason Shaw (audionautix.com), CC BY 4.0")
+                    AttributionRow("Background music — Smooth Jazz", "\"Opening Move\", \"Rendezvous\", \"Signs To Nowhere\", and \"Streetlight Serenade\" by Shane Ivers (silvermansound.com), CC BY 4.0; loudness-matched and re-encoded for the app")
                     AttributionRow("Background music — Retro", "Four AI-generated tracks from the ws4kp project (netbymatt/ws4kp), unencumbered by copyright; ws4kp is MIT licensed")
                     AttributionRow("Icons", "Phosphor Icons (MIT) and original Frontglass glyphs")
                     AttributionRow("Glass", "Kyant0 AndroidLiquidGlass backdrop (Apache-2.0)")
@@ -1135,8 +1135,8 @@ private fun runDiagnostics(
         }.isSuccess
     }
     checks += "Music tracks bundled (8: Smooth Jazz 4 + Retro 4)" to listOf(
-        com.example.R.raw.local_forecast_elevator, com.example.R.raw.smooth_lovin,
-        com.example.R.raw.smooth_jazz_night, com.example.R.raw.smooth_sailing,
+        com.example.R.raw.opening_move, com.example.R.raw.rendezvous,
+        com.example.R.raw.signs_to_nowhere, com.example.R.raw.streetlight_serenade,
         com.example.R.raw.catch_the_sun, com.example.R.raw.crisp_day,
         com.example.R.raw.rolling_clouds, com.example.R.raw.strong_breeze
     ).all { it != 0 }

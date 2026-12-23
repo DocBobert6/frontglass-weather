@@ -10,8 +10,9 @@
   https://github.com/maplibre/maplibre-native
 - Fjalla One and Barlow Condensed fonts — SIL Open Font License
   1.1. See `FjallaOne-OFL.txt` and `BarlowCondensed-OFL.txt`.
-- Background music — Smooth Jazz set Creative Commons Attribution
-  4.0; Retro set from the ws4kp project (MIT). See `MUSIC.md`.
+- Background music — Smooth Jazz set by Shane Ivers, Creative
+  Commons Attribution 4.0; Retro set from the ws4kp project
+  (MIT). See `MUSIC.md`.
 
 Weather data sources are credited in the app under Settings, Data
 sources & attribution: National Weather Service, Open-Meteo, MRMS via
