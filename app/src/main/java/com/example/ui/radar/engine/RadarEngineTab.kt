@@ -66,6 +66,9 @@ fun RadarEngineTab(
     val controller = remember(context) { RadarEngineController(context, place) }
     val mapView = remember(context) {
         MapLibre.getInstance(context)
+        // Radar shader chain (1.0.2): intercept radar tiles in
+        // MapLibre's HTTP client before the first tile loads.
+        installRadarTileInterceptor()
         MapView(context).also { it.onCreate(null) }
     }
     LaunchedEffect(controller, mapView) { controller.start(mapView) }
@@ -76,7 +79,10 @@ fun RadarEngineTab(
     }
     // Basemap follows appearance live (1.0.1).
     val dark = FgTokens.dark
-    LaunchedEffect(dark) { controller.onAppearanceChanged(dark) }
+    LaunchedEffect(dark) {
+        RadarRenderState.darkAppearance = dark
+        controller.onAppearanceChanged(dark)
+    }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {

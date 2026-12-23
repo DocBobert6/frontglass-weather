@@ -578,6 +578,7 @@ class RadarEngineController(
      * style JSON is built from the then-current appearance).
      */
     fun onAppearanceChanged(dark: Boolean) {
+        RadarRenderState.darkAppearance = dark
         if (dark == darkAppearance) return
         darkAppearance = dark
         val style = loadedStyle ?: return
@@ -1537,8 +1538,24 @@ class RadarEngineController(
         decodingFrame[slot] = index
         decodingJobs[slot] = scope.launch(Dispatchers.Default) {
             try {
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                     ?: return@launch
+                // Radar shader chain (1.0.2): MRMS is one image, so
+                // the chain runs on the bitmap before setImage.
+                // Palette always; smoothing per the setting. On any
+                // failure the original bitmap shows.
+                val bitmap = try {
+                    processRadarBitmap(
+                        decoded,
+                        RadarSourcePalette.IEM_RAMP,
+                        darkAppearance,
+                        RadarRenderState.smoothingEnabled
+                    ) ?: decoded
+                } catch (e: Exception) {
+                    Log.w(TAG, "MRMS shader chain failed, showing original: ${e.javaClass.simpleName}")
+                    decoded
+                }
+                if (bitmap !== decoded) decoded.recycle()
                 withContext(Dispatchers.Main) {
                     if (liveStore.generationId != generationId) return@withContext
                     val source = if (slot == 0) mrmsSourceA else mrmsSourceB

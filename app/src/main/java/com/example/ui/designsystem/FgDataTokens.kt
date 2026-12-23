@@ -64,18 +64,27 @@ object FgColors {
         }
 
     /**
-     * Radar echo-intensity legend (dBZ bands), used by the Radar screen's
-     * legend bar. These are the NWS reflectivity colours, not app accents.
+     * Radar echo-intensity legend (dBZ bands), used by the Radar
+     * screen's legend row. Chips are sampled from the exact Apple
+     * palette the shader chain renders (1.0.2), at each band's
+     * representative reflectivity, for the current appearance.
+     * Snow is the pale blue-white variant used when a source flags
+     * frozen precipitation.
      */
-    // dBZ bands with their ranges. 'Hail' is gone: it is a dual-
-    // polarisation product, not a dBZ threshold, so it does not belong on
-    // a dBZ legend.
-    val RadarLegend: List<Pair<String, Color>> = listOf(
-        "Light 5-20" to Color(0xFF00E676),
-        "Moderate 20-35" to Color(0xFFFFEA00),
-        "Heavy 35-50" to Color(0xFFFF9100),
-        "Severe 50-65" to Color(0xFFFF1744),
-    )
+    val RadarLegend: List<Pair<String, Color>>
+        get() {
+            val dark = FgTokens.dark
+            fun chip(dbz: Float, snow: Boolean = false): Color =
+                Color(com.example.ui.radar.engine.radarPaletteArgb(dbz, dark, snow))
+                    .copy(alpha = 1f)
+            return listOf(
+                "Light 5-20" to chip(12f),
+                "Moderate 20-35" to chip(27f),
+                "Heavy 35-50" to chip(42f),
+                "Severe 50-65" to chip(57f),
+                "Snow" to chip(20f, snow = true),
+            )
+        }
 
     /**
      * The one severity scale, shared by Home and Alerts. Sentence-case

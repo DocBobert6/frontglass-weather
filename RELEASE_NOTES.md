@@ -1,14 +1,10 @@
-# Frontglass Weather 1.0.1
+# Frontglass Weather 1.0.2
 
 ## Improvements
 
-- The rotating fact ticker is gone from every screen and from the main widget; the tab capsule now sits alone at the bottom and content gets the space back.
-- Radar and regional maps follow appearance: light gray basemap with dark labels in light mode, dark gray basemap with light labels in dark mode.
-- Radar controls are consolidated into one top row and one bottom glass scrubber card, so the map gets the screen; the slider, play button, and map buttons follow iOS sizing.
-- Forecast place row is now labelled chips (saved places, Current Location, + Place, Refresh), the hero is tighter, Minute-Cast always shows its 60-minute bars, and section titles use one style throughout.
-- The 48-hour strip shows exactly five hours with precipitation chances, and 14-day rows use fixed columns with "Thu 25" labels that never wrap.
-- Sun & Moon opens as its own screen from the Forecast summary; the Air Quality tab is air quality only. Sun times show today and tomorrow in both columns, daylight reads in plain words, and moon phases run in chronological order.
-- Header clock drops the seconds, the music note is blue only while playing, and diagnostics reports can be shared from Settings.
+- Radar echoes are re-rendered on the device: the app recovers reflectivity from the source colours, smooths it with an edge-preserving filter sized to the source grid, and contours it in soft 5 dBZ bands, so forecast and live radar look smooth and sharp instead of blocky.
+- New radar palette in iOS system colours — cyan and mint for the lightest echoes, then green, yellow, orange, red, pink, and purple for the strongest — in light and dark variants that match the basemap. The lightest echoes fade into the map instead of ending in a hard gray-blue edge, and snow-flagged echoes are pale blue-white. The legend chips show the exact rendered colours.
+- Settings gains a Radar smoothing toggle (on by default) so the smoothing can be compared on the same frame; the new palette applies either way. Diagnostics now reports the radar render state and measured tile processing times.
 
 ## Bug fixes
 

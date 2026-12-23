@@ -104,6 +104,8 @@ fun SettingsScreen(
     onSetReduceTransparency: (Boolean) -> Unit = {},
     increaseContrast: Boolean = false,
     onSetIncreaseContrast: (Boolean) -> Unit = {},
+    radarSmoothing: Boolean = true,
+    onSetRadarSmoothing: (Boolean) -> Unit = {},
     alertsEnabled: Boolean = false,
     onSetAlertsEnabled: (Boolean) -> Unit = {},
     rainAlertsEnabled: Boolean = false,
@@ -296,6 +298,7 @@ fun SettingsScreen(
                         AppearanceToggleRow("Reduce Motion", "Springs become instant changes", reduceMotion, onSetReduceMotion)
                         AppearanceToggleRow("Reduce Transparency", "Glass chrome becomes solid frost", reduceTransparency, onSetReduceTransparency)
                         AppearanceToggleRow("Increase Contrast", "Stronger labels, separators, and glass edges", increaseContrast, onSetIncreaseContrast)
+                        AppearanceToggleRow("Radar smoothing", "Smoother, sharper radar echoes; palette stays either way", radarSmoothing, onSetRadarSmoothing)
                     }
                 }
             }
@@ -1034,6 +1037,7 @@ private fun runDiagnostics(context: Context, appearance: String): String {
         com.example.R.raw.smooth_jazz_night, com.example.R.raw.smooth_sailing
     ).all { it != 0 }
     checks += "Radar basemap follows appearance (${if (FgTokens.dark) "dark" else "light"} gray)" to true
+    checks += com.example.ui.radar.engine.RadarRenderState.diagnosticsLine() to true
     checks += "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})" to true
     checks += "Package ${context.packageName}" to true
     val passed = checks.count { it.second }

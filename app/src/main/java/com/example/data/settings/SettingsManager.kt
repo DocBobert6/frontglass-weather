@@ -25,6 +25,7 @@ class SettingsManager(private val context: Context) {
         val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val KEY_REDUCE_TRANSPARENCY = booleanPreferencesKey("reduce_transparency")
         val KEY_INCREASE_CONTRAST = booleanPreferencesKey("increase_contrast")
+        val KEY_RADAR_SMOOTHING = booleanPreferencesKey("radar_smoothing")
         val KEY_PIRATE_WEATHER_WORKING = booleanPreferencesKey("pirate_weather_working")
         val KEY_PIRATE_WEATHER_ATTEMPTED = booleanPreferencesKey("pirate_weather_attempted")
         val KEY_ALERTS_ENABLED = booleanPreferencesKey("alerts_enabled")
@@ -76,6 +77,11 @@ class SettingsManager(private val context: Context) {
     val reduceMotionFlow: Flow<Boolean> = context.dataStore.data.map { it[KEY_REDUCE_MOTION] ?: false }
     val reduceTransparencyFlow: Flow<Boolean> = context.dataStore.data.map { it[KEY_REDUCE_TRANSPARENCY] ?: false }
     val increaseContrastFlow: Flow<Boolean> = context.dataStore.data.map { it[KEY_INCREASE_CONTRAST] ?: false }
+
+    // Radar smoothing (1.0.2): on by default, including for
+    // upgraders who have no stored value yet. The Apple palette
+    // applies either way; this controls smoothing and contouring.
+    val radarSmoothingFlow: Flow<Boolean> = context.dataStore.data.map { it[KEY_RADAR_SMOOTHING] ?: true }
 
     // 3.1 alert notifications: off by default — the user opts in via the
     // Settings toggle, which is also the moment the notification
@@ -151,6 +157,9 @@ class SettingsManager(private val context: Context) {
     }
     suspend fun setIncreaseContrast(enabled: Boolean) {
         context.dataStore.edit { it[KEY_INCREASE_CONTRAST] = enabled }
+    }
+    suspend fun setRadarSmoothing(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_RADAR_SMOOTHING] = enabled }
     }
 
     suspend fun setAlertsEnabled(enabled: Boolean) {

@@ -22,9 +22,11 @@ package com.example.data.mapper
  * The engine draws one image per frame over its bbox, alongside
  * (not through) the XYZ tile path.
  *
- * COLOUR SCALE: MRMS serves its own FIXED NWS colour scale. There is
- * no palette parameter and no custom palette to build — the wiring
- * agent must not try to recolour the image; it displays as served.
+ * COLOUR SCALE: MRMS serves its own fixed colour scale with no
+ * palette parameter. Since 1.0.2 the radar shader chain decodes
+ * those colours back to dBZ (nearest entry in the IEM composite
+ * ramp, whose family MRMS shares) and re-renders the image in the
+ * Frontglass Apple palette before display.
  *
  * WINDOW: the service reports its own moving window in
  * `timeInfo.timeExtent` (epoch ms). The documented window is ~4 h,

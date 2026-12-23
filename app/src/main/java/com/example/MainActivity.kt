@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
             val reduceMotion by viewModel.reduceMotion.collectAsStateWithLifecycle()
             val reduceTransparency by viewModel.reduceTransparency.collectAsStateWithLifecycle()
             val increaseContrast by viewModel.increaseContrast.collectAsStateWithLifecycle()
+            val radarSmoothing by viewModel.radarSmoothing.collectAsStateWithLifecycle()
             val alertsEnabled by viewModel.alertsEnabled.collectAsStateWithLifecycle()
             val rainAlertsEnabled by viewModel.rainAlertsEnabled.collectAsStateWithLifecycle()
             val pendingNav by pendingDestination.collectAsStateWithLifecycle()
@@ -94,6 +95,11 @@ class MainActivity : ComponentActivity() {
             // on/off. The player itself gates on the foreground state.
             LaunchedEffect(musicEnabled) {
                 musicPlayer.setEnabled(musicEnabled)
+            }
+
+            // Radar smoothing setting -> shader chain state (1.0.2).
+            LaunchedEffect(radarSmoothing) {
+                com.example.ui.radar.engine.RadarRenderState.smoothingEnabled = radarSmoothing
             }
 
             // Status-bar icons follow the appearance: dark icons on the
@@ -135,6 +141,8 @@ class MainActivity : ComponentActivity() {
                     onSetReduceTransparency = remember(viewModel) { { enabled: Boolean -> viewModel.setReduceTransparency(enabled) } },
                     increaseContrast = increaseContrast,
                     onSetIncreaseContrast = remember(viewModel) { { enabled: Boolean -> viewModel.setIncreaseContrast(enabled) } },
+                    radarSmoothing = radarSmoothing,
+                    onSetRadarSmoothing = remember(viewModel) { { enabled: Boolean -> viewModel.setRadarSmoothing(enabled) } },
                     alertsEnabled = alertsEnabled,
                     onSetAlertsEnabled = remember(viewModel) { { enabled: Boolean -> viewModel.setAlertsEnabled(enabled) } },
                     rainAlertsEnabled = rainAlertsEnabled,

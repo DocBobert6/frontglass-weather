@@ -1,6 +1,6 @@
 # Frontglass Weather
 
-Frontglass Weather 1.0.1 (versionCode 2, package `app.frontglass.weather`)
+Frontglass Weather 1.0.2 (versionCode 3, package `app.frontglass.weather`)
 is an Android weather app with five tabs — Forecast, Radar, Alerts, Air
 Quality, and Settings — three home-screen widgets, and light and dark
 appearance. The release APK is arm64-only.
@@ -27,9 +27,23 @@ summary; the Air Quality tab is air quality only.
 ## Data
 
 Weather and alerts come from the National Weather Service and
-Open-Meteo. Radar uses MRMS composite reflectivity through the Iowa
-Environmental Mesonet with Esri basemaps; satellite imagery uses NASA
-GIBS. A Pirate Weather key supplied by the user enables true 1-minute
+Open-Meteo. Radar uses MRMS composite reflectivity, IEM NEXRAD, and
+HRRR forecast reflectivity through the Iowa Environmental Mesonet
+with Esri basemaps; satellite imagery uses NASA GIBS.
+
+Radar echoes are re-rendered on the device. Each source publishes
+its colours as a known reflectivity scale, so the app recovers the
+reflectivity field from the tile colours, smooths it with an
+edge-preserving filter sized to the source grid, contours it in
+soft 5 dBZ bands, and recolours it in an iOS system-colour palette
+(cyan and mint for the lightest echoes, green, yellow, orange,
+red, pink, and purple for the strongest; snow-flagged echoes are
+pale blue-white). The lightest echoes fade into the basemap. This
+reconstructs a smooth field from the colours the source already
+published; it does not add detail the source grid does not
+contain, and cells are not moved. Settings, Radar smoothing turns
+the smoothing and contouring off for comparison; the palette
+applies either way. A Pirate Weather key supplied by the user enables true 1-minute
 precipitation. The app has no account, sync, or telemetry. Internet
 access is required because network weather is the core job.
 

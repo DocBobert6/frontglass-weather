@@ -1,6 +1,6 @@
 # Frontglass Weather proof
 
-Version 1.0.1, versionCode 2, package `app.frontglass.weather`.
+Version 1.0.2, versionCode 3, package `app.frontglass.weather`.
 
 ## Stack mapping
 
@@ -26,7 +26,14 @@ Version 1.0.1, versionCode 2, package `app.frontglass.weather`.
   account, sync, or telemetry.
 - Inter is not SF Pro. No Apple font files are bundled.
 - Glyphs are not SF Symbols artwork. No Apple assets are bundled.
-- Condition glyphs are static in 1.0.1. Icon motion remains an open
+- Radar re-rendering (1.0.2) is a CPU shader chain in MapLibre's
+  HTTP client plus the MRMS bitmap path: decode published source
+  palettes to dBZ, edge-preserving smoothing, 5 dBZ contour
+  banding, iOS system-colour palette. Ceilings: it cannot add
+  detail beyond the source grid, per-tile processing can leave a
+  faint seam at tile edges, and processed tiles cost CPU on first
+  view (cached after; Diagnostics reports measured tile times).
+- Condition glyphs are static in 1.0.2. Icon motion remains an open
   decision; static is the flagged default.
 - Header, tab capsule, and rail use real backdrop glass.
   Radar and Air Quality segmented controls sit inside the recorded

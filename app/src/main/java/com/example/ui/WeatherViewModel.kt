@@ -79,6 +79,8 @@ class WeatherViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
     val increaseContrast: StateFlow<Boolean> = settingsManager.increaseContrastFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    val radarSmoothing: StateFlow<Boolean> = settingsManager.radarSmoothingFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     /** 3.1 alert notifications toggle (Settings): off by default. */
     val alertsEnabled: StateFlow<Boolean> = settingsManager.alertsEnabledFlow
@@ -285,6 +287,9 @@ class WeatherViewModel(
     }
     fun setIncreaseContrast(enabled: Boolean) {
         viewModelScope.launch { settingsManager.setIncreaseContrast(enabled) }
+    }
+    fun setRadarSmoothing(enabled: Boolean) {
+        viewModelScope.launch { settingsManager.setRadarSmoothing(enabled) }
     }
 
     /**

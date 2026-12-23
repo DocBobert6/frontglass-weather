@@ -54,12 +54,12 @@ const val LIBRE_WXR_TILE_SIZE: Int = 256
 const val LIBRE_WXR_TILE_SIZE_512: Int = 512
 
 /**
- * Colour scheme 2 = NEXRAD Level III (RainViewer scheme numbering).
- * Chosen because it is the US NEXRAD palette — the same family as the
- * fixed NWS scale MRMS serves — so the loop looks consistent when it
- * falls back between MRMS and LibreWXR, and because the live probe's
- * example tile used scheme 2. The other schemes (0 Universal Blue,
- * 1 Original, …) would recolour the same data for no benefit.
+ * Colour scheme 2 = Universal Blue (RainViewer scheme numbering;
+ * verified on live tiles 2026-12-23 — an earlier comment here
+ * misnamed it NEXRAD Level III). The display palette no longer
+ * comes from the source: the radar shader chain decodes scheme 2
+ * back to dBZ (rain and snow tables) and re-renders it in the
+ * Frontglass Apple palette, so the fallback matches MRMS/IEM.
  */
 const val LIBRE_WXR_COLOR_SCHEME: Int = 2
 
