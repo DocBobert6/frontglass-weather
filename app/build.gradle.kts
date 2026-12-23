@@ -8,7 +8,9 @@ plugins {
 
 android {
   namespace = "com.example"
-  compileSdk { version = release(36) { minorApiLevel = 1 } }
+  // Kyant0 backdrop 2.0.2 and Compose 1.13 require compileSdk 37.2;
+  // targetSdk stays 36 so runtime behavior does not change.
+  compileSdk { version = release(37) { minorApiLevel = 2 } }
 
   defaultConfig {
     applicationId = "app.frontglass.weather"
