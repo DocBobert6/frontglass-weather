@@ -71,7 +71,7 @@ class DailyRowWidthsTest {
     @Test
     fun midWidthBoundaryAt390dp() {
         assertEquals(108f, dailyConditionColumnWidthDp(390f), 0.01f)
-        assertEquals("T-storms", dailyConditionLabel(WeatherCondition.Thunderstorm, 390f))
+        assertEquals("Thunderstorm", dailyConditionLabel(WeatherCondition.Thunderstorm, 390f))
         assertEquals("Pt cldy", dailyConditionLabel(WeatherCondition.PartlyCloudyDay, 390f))
         assertEquals("Heavy Rain", dailyConditionLabel(WeatherCondition.HeavyRain, 390f))
     }
