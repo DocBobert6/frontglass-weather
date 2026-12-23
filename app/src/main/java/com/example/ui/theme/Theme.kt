@@ -1,0 +1,78 @@
+package com.example.ui.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import com.example.ui.designsystem.FgShapes
+import com.example.ui.designsystem.FgTokens
+
+/** Appearance setting values (Settings -> Appearance). */
+object Appearance {
+    const val SYSTEM = "system"
+    const val LIGHT = "light"
+    const val DARK = "dark"
+}
+
+/**
+ * HIGdroid theme: semantic light/dark tokens (FgTokens), Inter type,
+ * concentric radii. Material 3 is plumbing only — no M3 identity leaks:
+ * primary is systemBlue, surfaces are the grouped backgrounds.
+ */
+@Composable
+fun FrontglassTheme(
+    appearance: String = Appearance.SYSTEM,
+    increaseContrast: Boolean = false,
+    reduceTransparency: Boolean = false,
+    reduceMotion: Boolean = false,
+    hapticsEnabled: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    val systemDark = isSystemInDarkTheme()
+    val dark = when (appearance) {
+        Appearance.LIGHT -> false
+        Appearance.DARK -> true
+        else -> systemDark
+    }
+    FgTokens.dark = dark
+    FgTokens.increaseContrast = increaseContrast
+    FgTokens.reduceTransparency = reduceTransparency
+    FgTokens.reduceMotion = reduceMotion
+    FgTokens.hapticsEnabled = hapticsEnabled
+
+    val scheme = if (dark) {
+        darkColorScheme(
+            primary = FgTokens.Accent, onPrimary = Color.White,
+            primaryContainer = FgTokens.PanelLight, onPrimaryContainer = FgTokens.Label,
+            secondary = FgTokens.SystemOrange, onSecondary = Color.White,
+            background = FgTokens.Background, onBackground = FgTokens.Label,
+            surface = FgTokens.Panel, onSurface = FgTokens.Label,
+            surfaceVariant = FgTokens.PanelLight, onSurfaceVariant = FgTokens.SecondaryLabel,
+            surfaceContainer = FgTokens.Panel, surfaceContainerHigh = FgTokens.PanelLight,
+            outline = FgTokens.Border, outlineVariant = FgTokens.Border,
+            error = FgTokens.SystemRed, onError = Color.White,
+            errorContainer = FgTokens.SystemRed, onErrorContainer = Color.White,
+        )
+    } else {
+        lightColorScheme(
+            primary = FgTokens.Accent, onPrimary = Color.White,
+            primaryContainer = FgTokens.PanelLight, onPrimaryContainer = FgTokens.Label,
+            secondary = FgTokens.SystemOrange, onSecondary = Color.White,
+            background = FgTokens.Background, onBackground = FgTokens.Label,
+            surface = FgTokens.Panel, onSurface = FgTokens.Label,
+            surfaceVariant = FgTokens.PanelLight, onSurfaceVariant = FgTokens.SecondaryLabel,
+            surfaceContainer = FgTokens.Panel, surfaceContainerHigh = FgTokens.PanelLight,
+            outline = FgTokens.Border, outlineVariant = FgTokens.Border,
+            error = FgTokens.SystemRed, onError = Color.White,
+            errorContainer = FgTokens.SystemRed, onErrorContainer = Color.White,
+        )
+    }
+    MaterialTheme(
+        colorScheme = scheme,
+        shapes = FgShapes.materialShapes(),
+        typography = Typography,
+        content = content
+    )
+}

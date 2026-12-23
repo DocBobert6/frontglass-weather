@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Static flat condition glyph, iOS system palette. -->
+    <path
+        android:fillColor="#F2F2F7"
+        android:strokeColor="#00000000"
+        android:strokeWidth="1.2"
+        android:pathData="M 11 4 A 7 7 0 1 1 11 18 A 7 7 0 1 1 11 4 Z" />
+    <path
+        android:fillColor="#C7C7CC"
+        android:pathData="M 14.48 4.96 A 7 7 0 0 1 14.48 17.04 A 2.2 6.06 0 0 1 14.48 4.96 Z" />
+    <path
+        android:fillColor="#FFCC00"
+        android:strokeColor="#00000000"
+        android:strokeWidth="0.7"
+        android:strokeLineJoin="round"
+        android:pathData="M 19 2.8 L 19.42 4.08 L 20.7 4.5 L 19.42 4.92 L 19 6.2 L 18.58 4.92 L 17.3 4.5 L 18.58 4.08 Z" />
+    <path
+        android:fillColor="#FFCC00"
+        android:strokeColor="#00000000"
+        android:strokeWidth="0.7"
+        android:strokeLineJoin="round"
+        android:pathData="M 19.5 14.1 L 19.85 15.15 L 20.9 15.5 L 19.85 15.85 L 19.5 16.9 L 19.15 15.85 L 18.1 15.5 L 19.15 15.15 Z" />
+    <path
+        android:fillColor="#FFCC00"
+        android:strokeColor="#00000000"
+        android:strokeWidth="0.7"
+        android:strokeLineJoin="round"
+        android:pathData="M 4.5 3.8 L 4.82 4.68 L 5.7 5 L 4.82 5.32 L 4.5 6.2 L 4.18 5.32 L 3.3 5 L 4.18 4.68 Z" />
+</vector>

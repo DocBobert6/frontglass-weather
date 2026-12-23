@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- In-app updater: installing an APK the app downloaded itself. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 0.3.2: battery-optimization exemption for the widgets' update
+         work. Requested ONLY from Settings, on the user's tap — never
+         automatically, never on launch. Without it Doze defers the
+         60-minute update work (the main widget was 86 minutes stale
+         on a 60-minute cadence). No background location is added. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <application
+        android:name=".FrontglassWeatherApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Frontglass">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density"
+            android:theme="@style/Theme.Frontglass">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Phase 5 cutover: the MapLibre radar engine has no activity
+             of its own any more — RadarEngineTab hosts the controller
+             as the Radar tab. No launcher entry exists for it. -->
+
+        <!-- 3.2 home-screen widget. The system must be able to deliver
+             APPWIDGET_UPDATE to it, so it is exported. -->
+        <receiver
+            android:name=".ui.widget.FrontglassWidgetReceiver"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/frontglass_widget_info" />
+        </receiver>
+
+        <!-- Build E: hourly-strip widget (audit item 19). Shares the
+             60-minute update work with the main widget; the receiver
+             only stops that work when no widget of either type remains. -->
+        <receiver
+            android:name=".ui.widget.HourlyStripWidgetReceiver"
+            android:exported="true"
+            android:label="Frontglass Weather Hourly">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hourly_strip_widget_info" />
+        </receiver>
+
+        <!-- Item 4: radar widget (4x2). Its 15-minute update work is
+             separate from the shared 60-minute work of the other two
+             widgets; the receiver stops it when the last radar widget
+             is removed. -->
+        <receiver
+            android:name=".ui.widget.RadarWidgetReceiver"
+            android:exported="true"
+            android:label="Frontglass Weather Radar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/radar_widget_info" />
+        </receiver>
+
+        <!-- In-app updater: the downloaded APK reaches the system
+             installer through this FileProvider — never a
+             world-readable path. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+</manifest>

@@ -1,0 +1,125 @@
+name: Release
+
+on:
+  push:
+    tags: [ 'v*' ]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Android platform and build tools
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses || true
+          yes | "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Generate debug keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Restore release keystore
+        run: |
+          set -euo pipefail
+          echo "$FRONTGLASS_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/frontglass-release.jks"
+          echo "FRONTGLASS_KEYSTORE_PATH=$RUNNER_TEMP/frontglass-release.jks" >> "$GITHUB_ENV"
+        env:
+          FRONTGLASS_KEYSTORE_BASE64: ${{ secrets.FRONTGLASS_KEYSTORE_BASE64 }}
+
+      - name: Unit tests and signed release build
+        run: gradle :app:testDebugUnitTest :app:assembleRelease --stacktrace
+        env:
+          FRONTGLASS_KEYSTORE_PASSWORD: ${{ secrets.FRONTGLASS_KEYSTORE_PASSWORD }}
+          FRONTGLASS_KEY_ALIAS: ${{ secrets.FRONTGLASS_KEY_ALIAS }}
+          FRONTGLASS_KEY_PASSWORD: ${{ secrets.FRONTGLASS_KEY_PASSWORD }}
+
+      - name: Verify release APK signature, version, and DEX registers
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-arm64-v8a-release.apk
+          [ -s "$APK" ] || { echo "release APK missing or empty: $APK"; ls -l app/build/outputs/apk/release/; exit 1; }
+          echo "release APK: $APK ($(stat -c%s "$APK") bytes)"
+          APKSIGNER=$(ls "$ANDROID_HOME/build-tools/"*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          AAPT=$(ls "$ANDROID_HOME/build-tools/"*/aapt2 | sort -V | tail -1)
+          BADGING=$("$AAPT" dump badging "$APK" | head -1)
+          echo "$BADGING"
+          VERSION_NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          VERSION_CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+          TAG_NAME="${GITHUB_REF#refs/tags/v}"
+          [ "$VERSION_NAME" = "$TAG_NAME" ] || {
+            echo "tag $TAG_NAME != versionName $VERSION_NAME"
+            exit 1
+          }
+          [ "$VERSION_CODE" -ge 1 ] || {
+            echo "versionCode must be at least 1: $VERSION_CODE"
+            exit 1
+          }
+          echo "$BADGING" | grep -q "name='app.frontglass.weather' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" || {
+            echo "release APK is not $VERSION_NAME / versionCode $VERSION_CODE: $BADGING"
+            exit 1
+          }
+          MAPPING=app/build/outputs/mapping/release/mapping.txt
+          if [ -f "$MAPPING" ]; then
+            python3 scripts/check_dex_registers.py "$APK" "$MAPPING"
+          else
+            python3 scripts/check_dex_registers.py "$APK"
+          fi
+          echo "release APK verified: signed, app.frontglass.weather $VERSION_NAME/code $VERSION_CODE"
+
+      - name: Create release and attach APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF#refs/tags/}"
+          APK_SRC=app/build/outputs/apk/release/app-arm64-v8a-release.apk
+          [ -s "$APK_SRC" ] || {
+            echo "release APK is empty: $APK_SRC"
+            exit 1
+          }
+          APK="frontglass-weather-$TAG-arm64-v8a.apk"
+          cp "$APK_SRC" "$APK"
+          SIZE=$(stat -c%s "$APK")
+          SHA256=$(sha256sum "$APK" | cut -d' ' -f1)
+          echo "attaching $APK ($SIZE bytes, sha256 $SHA256) to release $TAG"
+          {
+            cat RELEASE_NOTES.md
+            echo ""
+            echo "## Build"
+            echo ""
+            echo "- Tag $TAG, commit $GITHUB_SHA; workflow run $GITHUB_RUN_ID."
+            echo "- Signed release APK: $APK, $SIZE bytes, SHA-256: \`$SHA256\`."
+            echo "- Package app.frontglass.weather; signature and version verified by the release job."
+          } > release-notes-final.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists — refreshing its notes and uploading the asset"
+            gh release edit "$TAG" --notes-file release-notes-final.md
+          else
+            gh release create "$TAG" --title "Frontglass Weather $TAG" --notes-file release-notes-final.md
+          fi
+          gh release upload "$TAG" "$APK" --clobber
+          echo "release $TAG now carries:"
+          gh release view "$TAG" --json assets --jq '.assets[].name'

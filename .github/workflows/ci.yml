@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: No mipmap painters
+        run: |
+          set -euo pipefail
+          if grep -rn "painterResource(R.mipmap" app/src/main/; then
+            echo "painterResource must never load a mipmap resource"
+            exit 1
+          fi
+
+      - name: No disallowed RemoteViews tags in widget layouts
+        run: |
+          set -euo pipefail
+          allowed='^(FrameLayout|LinearLayout|RelativeLayout|GridLayout|TextView|Button|ImageButton|ImageView|ProgressBar|AnalogClock|Chronometer|ListView|GridView|StackView|AdapterViewFlipper|ViewFlipper)$'
+          tags=$(grep -rhoE '<[A-Za-z][A-Za-z0-9_.]*' app/src/main/res/layout/widget_*.xml | sed 's/^<//' | sort -u)
+          bad=$(echo "$tags" | grep -vE "$allowed" || true)
+          if [ -n "$bad" ]; then
+            echo "disallowed tag(s) in widget layouts: $bad"
+            exit 1
+          fi
+
+      - name: No Material icons or retro references in shipped source
+        run: |
+          set -euo pipefail
+          if grep -rn "Icons.Default" app/src/main/java; then
+            echo "Material icons must not ship; use Frontglass glyphs"
+            exit 1
+          fi
+          if grep -rniE "ws4000|star4000|fjalla|barlow|ws4kp" app/src/main README.md PROOF.md; then
+            echo "Retired presentation reference found"
+            exit 1
+          fi
+          if grep -rnE "CrtFilter|RadarWidgetCrt|crtFilterEnabled" app/src/main/java; then
+            echo "Retired radar effect reference found"
+            exit 1
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Android platform and build tools
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses || true
+          yes | "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Generate debug keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Keystore check (release secrets present)
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          echo "$FRONTGLASS_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/frontglass-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/frontglass-release.jks" -storepass "$FRONTGLASS_KEYSTORE_PASSWORD" | grep -E '^Keystore type: |PrivateKeyEntry'
+        env:
+          FRONTGLASS_KEYSTORE_BASE64: ${{ secrets.FRONTGLASS_KEYSTORE_BASE64 }}
+          FRONTGLASS_KEYSTORE_PASSWORD: ${{ secrets.FRONTGLASS_KEYSTORE_PASSWORD }}
+
+      - name: Unit tests, debug and release builds
+        run: gradle :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace
+
+      - name: Verify release APK is arm64-only
+        run: |
+          set -euo pipefail
+          ls -l app/build/outputs/apk/release/
+          [ "$(ls app/build/outputs/apk/release/*.apk | wc -l)" -eq 1 ] || { echo "expected exactly one release APK"; exit 1; }
+          APK=$(ls app/build/outputs/apk/release/*.apk)
+          case "$APK" in
+            *app-arm64-v8a-release.apk|*app-arm64-v8a-release-unsigned.apk) ;;
+            *) echo "release APK is not the arm64 split: $APK"; exit 1 ;;
+          esac
+          echo "release APK: $APK ($(stat -c%s "$APK") bytes)"
+
+      - name: DEX register guard
+        run: |
+          set -euo pipefail
+          APK=$(ls app/build/outputs/apk/release/*.apk)
+          MAPPING=app/build/outputs/mapping/release/mapping.txt
+          if [ -f "$MAPPING" ]; then
+            python3 scripts/check_dex_registers.py "$APK" "$MAPPING"
+          else
+            python3 scripts/check_dex_registers.py "$APK"
+          fi
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: app/build/test-results/testDebugUnitTest/
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+
+      - name: Upload release APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: app/build/outputs/apk/release/

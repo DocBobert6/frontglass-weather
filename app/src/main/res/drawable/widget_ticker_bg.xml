@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simulated glass: frosted fill + hairline (see PROOF.md). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/fg_panel_light" />
+    <corners android:radius="20dp" />
+</shape>

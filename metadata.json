@@ -1,0 +1,6 @@
+{
+  "name": "Frontglass Weather",
+  "description": "Weather forecasting for any place, with NWS observations, radar, minute-cast, air quality, and solar dynamics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

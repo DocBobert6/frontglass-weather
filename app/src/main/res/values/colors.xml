@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Semantic widget colors (HIGdroid): XML copy of FgTokens light.
+         values-night/colors.xml carries the dark pair. Widget glass is
+         simulated (frosted fill + hairline), never real refraction. -->
+    <color name="fg_background">#FFF2F2F7</color>
+    <color name="fg_panel">#FFFFFFFF</color>
+    <color name="fg_panel_light">#FFE5E5EA</color>
+    <color name="fg_border">#493C3C43</color>
+    <color name="fg_label">#FF000000</color>
+    <color name="fg_secondary_label">#993C3C43</color>
+    <color name="fg_accent">#FF007AFF</color>
+</resources>

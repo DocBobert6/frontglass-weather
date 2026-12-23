@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Frontglass widget (RemoteViews). Text is bitmap-rendered Inter. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_radar_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/fg_background">
+
+    <ImageView
+        android:id="@+id/widget_radar_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop" />
+
+    <!-- Frontglass widget (RemoteViews). Text is bitmap-rendered Inter. -->
+    <ImageView
+        android:id="@+id/widget_radar_empty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:contentDescription="Open Frontglass Weather to add a place"
+        android:visibility="gone" />
+
+    <!-- Frontglass widget (RemoteViews). Text is bitmap-rendered Inter. -->
+    <LinearLayout
+        android:id="@+id/widget_radar_label_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@color/fg_background"
+        android:gravity="center"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+
+        <ImageView
+            android:id="@+id/widget_radar_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+    </LinearLayout>
+
+</FrameLayout>
