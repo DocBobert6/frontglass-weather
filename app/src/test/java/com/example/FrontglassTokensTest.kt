@@ -65,7 +65,7 @@ class FrontglassTokensTest {
         assertEquals(Color(0xFF000000), FgTokens.Label)
         assertEquals(Color(0xFF007AFF), FgTokens.Accent)
         assertEquals(Color(0xFF34C759), FgTokens.SystemGreen)
-        assertEquals(Color(0xCCFFFFFF), FgTokens.GlassSurface)
+        assertEquals(Color(0xE6FFFFFF), FgTokens.GlassSurface)
 
         FgTokens.dark = true
         assertEquals(Color(0xFF1C1C1E), FgTokens.Background)
@@ -75,7 +75,7 @@ class FrontglassTokensTest {
         assertEquals(Color(0xFFFFFFFF), FgTokens.Label)
         assertEquals(Color(0xFF0A84FF), FgTokens.Accent)
         assertEquals(Color(0xFF30D158), FgTokens.SystemGreen)
-        assertEquals(Color(0xCC2C2C2E), FgTokens.GlassSurface)
+        assertEquals(Color(0xE62C2C2E), FgTokens.GlassSurface)
         FgTokens.dark = false
     }
 }

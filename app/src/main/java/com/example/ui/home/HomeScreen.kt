@@ -961,7 +961,7 @@ private fun DailyForecastCard(
                         color = FgTokens.Label,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(56.dp)
+                        modifier = Modifier.width(52.dp)
                     )
                     FgConditionIcon(
                         condition = displayCondition,
@@ -977,7 +977,7 @@ private fun DailyForecastCard(
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(36.dp)
+                        modifier = Modifier.width(32.dp)
                     )
                     Text(
                         text = dailyConditionLabel(displayCondition, screenWidthDp),
@@ -996,7 +996,7 @@ private fun DailyForecastCard(
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(44.dp)
+                        modifier = Modifier.width(40.dp)
                     )
                     Text(
                         text = lo,
@@ -1005,7 +1005,7 @@ private fun DailyForecastCard(
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(34.dp)
+                        modifier = Modifier.width(32.dp)
                     )
                     Text(
                         text = hi,
@@ -1015,7 +1015,7 @@ private fun DailyForecastCard(
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.width(34.dp)
+                        modifier = Modifier.width(32.dp)
                     )
                 }
             }
