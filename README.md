@@ -1,16 +1,18 @@
 # Frontglass Weather
 
-Frontglass Weather 1.1.0 (versionCode 6, package `app.frontglass.weather`)
+Frontglass Weather 1.2.0 (versionCode 7, package `app.frontglass.weather`)
 is an Android weather app with five tabs — Forecast, Radar, Alerts, Air
 Quality, and Settings — three home-screen widgets, and light and dark
 appearance. The release APK is arm64-only.
 
-The design language is HIGdroid: Apple Human Interface Guidelines
-implemented on Android. Content sits on opaque grouped cards; Liquid
-Glass is reserved for floating chrome — the header pill, tab capsule,
-wide-screen rail, radar segmented control, and map
-buttons. Type is Inter variable with tabular numerals. Condition
-glyphs are static flat artwork in the iOS system palette.
+Four designs share the same screens, tabs, data, and order, chosen
+in Settings, Appearance, Design — in this order: HIGdroid,
+Depthform, HIGform, Retro. HIGdroid (the default) is Apple Human
+Interface Guidelines implemented on Android: content on opaque
+grouped cards, Liquid Glass reserved for floating chrome, Inter
+variable type. HIGform is the warmer subject-colored design.
+Depthform is layered depth over flat slabs (see below). Retro is
+the flat navy broadcast look (see below).
 
 ## Forecast
 
@@ -87,23 +89,72 @@ in the scroll padding, so content never hides under it. The main
 widget has no ticker. The radar control card is compact so more of
 the map stays visible, with a one-line dBZ legend.
 
+## Depthform
+
+Depthform is layered depth with lifelike light: a ground lit from
+the top, raised matte-paper cards with soft shadows from one light
+source, a sky-lit hero panel, a steel-sky accent doing the active
+work, and weather icons in true subject color. Light mode is a real
+light design on a neutral matte paper foundation; dark mode is the
+OLED variant — true black ground, near-black stepped surfaces,
+separation by edges, depth preserved. There is no separate OLED
+toggle: Depthform dark is the OLED design. Chrome is matte frost
+with a rim of light, never lens refraction. Named deviations from
+the Depthform rules, kept at the owner's direction or by the app's
+existing structure: immersive hidden system bars with the header
+battery and music toggle, the corner ticker pill, network weather
+as the core job (no account, sync, or telemetry), Inter type shared
+with the HIG designs instead of a per-app face, no Material You
+option, and settings as one grouped scroll rather than a hub of
+sub-pages. Widgets keep their semantic light/dark colors in every
+design.
+
+## Retro
+
+Retro is the flat navy broadcast look over the same screens: navy
+background and panels with 1dp borders, 4/6/8dp corners, yellow
+headings and hero temperature, white text, condensed type (Fjalla
+One for numerals, Barlow Condensed for words), illustrated
+condition icons with black outlines and a slow icon-local shimmer,
+and flat solid header and tab bars — glass is off. The ticker
+becomes a full-width rotating fact bar (one fact every 6 seconds)
+in the same reserved space above the tab bar, so content never
+hides under it. Retro pins its palette regardless of the light/dark
+appearance choice — a broadcast graphic has one look — and the
+stored appearance applies again on leaving the design. Body copy
+keeps sentence case; headings, tab labels, and the ticker bar are
+uppercase. In Retro the radar can wear a CRT filter (Settings,
+Appearance, CRT filter on radar; on by default in Retro):
+scanlines, aperture grille, warm phosphor tint, vignette, grain,
+and tube softness with bloom over the map, below the chrome so
+controls and the legend stay crisp. The smoothing and palette
+chain runs first; the CRT is the final stage. Reduce Transparency
+holds the filter off, Reduce Motion stills the grain, and below
+API 31 only the mask stages draw. Other designs keep the radar
+exactly as before.
+
 ## Settings and accessibility
 
-Appearance can follow the system or stay light or dark, and the design
-can be HIGdroid (the original) or HIGform, a warmer subject-colored
-skin over the same screens. Settings also
-include haptics, Reduce Motion, Reduce Transparency, and Increase
-Contrast. Reduce Transparency turns glass chrome into solid frost.
-Settings, Data sources & attribution carries the full source and
-license credits, and Settings, Diagnostics runs one-tap on-device
-checks without changing app data.
+Appearance can follow the system or stay light or dark, and the
+design can be HIGdroid, Depthform, HIGform, or Retro, in that
+picker order. Settings also include haptics, Reduce Motion, Reduce
+Transparency, and Increase Contrast. Reduce Transparency turns
+glass chrome into solid frost. Settings, Data sources &
+attribution carries the full source and license credits, and
+Settings, Diagnostics runs one-tap on-device checks — including
+the active design, CRT state, and music track set — without
+changing app data.
 
 ## Music
 
-Four CC BY 4.0 tracks rotate at low volume while the app is open:
-"Local Forecast - Elevator" and "Smooth Lovin" by Kevin MacLeod, and
-"Smooth Jazz Night" and "Smooth Sailing" by Jason Shaw. Full credits
-are in `licenses/MUSIC.md` and in the app.
+Two track sets rotate at low volume while the app is open, chosen
+in Settings, Music, independent of the design: Smooth Jazz (the
+default; four CC BY 4.0 tracks — "Local Forecast - Elevator" and
+"Smooth Lovin" by Kevin MacLeod, "Smooth Jazz Night" and "Smooth
+Sailing" by Jason Shaw) or Retro (four AI-generated tracks from
+the ws4kp project). Switching sets while music plays starts a
+track from the new set at once. Full credits are in
+`licenses/MUSIC.md` and in the app.
 
 ## Widgets
 
@@ -114,7 +165,8 @@ a hairline edge; RemoteViews cannot refract the launcher wallpaper.
 ## Ceilings
 
 Inter is not SF Pro, and the glyphs are Phosphor or original artwork,
-not SF Symbols. Radar and regional basemaps follow appearance (Esri
+not SF Symbols. The Retro condensed faces are Fjalla One and Barlow
+Condensed (OFL). Radar and regional basemaps follow appearance (Esri
 light/dark gray base and reference); map label type is baked into
 Esri's raster reference tiles, so it is not Inter — a vector label
 layer with glyph PBFs would need a place dataset and glyph hosting

@@ -1,8 +1,13 @@
 package com.example.ui.home
 
+import android.os.SystemClock
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -12,9 +17,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.WeatherCondition
 import com.example.ui.designsystem.FgTokens
+import kotlinx.coroutines.delay
 
 /**
  * Flat condition glyphs in the iOS system palette (systemYellow sun,
@@ -30,18 +37,78 @@ import com.example.ui.designsystem.FgTokens
 // plainly yellow-orange, cloud soft white/gray, rain blue-gray.
 // HIGdroid values are the 1.0.4 iOS system palette, unchanged.
 // Getters, resolved when each glyph is built for the active skin.
-private val FgSunYellow: Color get() = if (FgTokens.higform) Color(0xFFFFC93C) else Color(0xFFFFCC00)
-private val FgSunHighlight: Color get() = if (FgTokens.higform) Color(0xFFFFF3B0) else Color(0xFFFFE680)
-private val FgBoltYellow: Color get() = if (FgTokens.higform) Color(0xFFF5A623) else Color(0xFFFFCC00)
-private val FgMoonCream: Color get() = if (FgTokens.higform) Color(0xFFF2D98C) else Color(0xFFF2F2F7)
-private val FgMoonCrater: Color get() = if (FgTokens.higform) Color(0xFFDFB95E) else Color(0xFFC7C7CC)
-private val FgCloudGrey: Color get() = if (FgTokens.higform) Color(0xFFF4F6F7) else Color(0xFF9DB2C8)
-private val FgCloudShade: Color get() = if (FgTokens.higform) Color(0xFFC9D4D8) else Color(0xFF7E93AC)
-private val FgRainBlue: Color get() = if (FgTokens.higform) Color(0xFF3F9FD8) else Color(0xFF007AFF)
-private val FgSnowBlue: Color get() = if (FgTokens.higform) Color(0xFF7FC4E8) else Color(0xFF5AC8FA)
-private val FgFogLine: Color get() = if (FgTokens.higform) Color(0xFF9FB2B5) else Color(0xFF8E8E93)
-private val FgWindLine: Color get() = if (FgTokens.higform) Color(0xFF7FA8B5) else Color(0xFF8E8E93)
-private val FgOutline = Color.Transparent
+// Retro (1.2.0): Aura's illustrated palette with the black outline.
+// Depthform: lifelike subject color on the matte foundation — sun
+// plainly yellow-orange, cloud matte paper white with a shaded
+// underside, rain steel blue. HIGform/HIGdroid values unchanged.
+private val FgSunYellow: Color get() = when {
+    FgTokens.retro -> Color(0xFFFFC81E)
+    FgTokens.depthform -> Color(0xFFF5A623)
+    FgTokens.higform -> Color(0xFFFFC93C)
+    else -> Color(0xFFFFCC00)
+}
+private val FgSunHighlight: Color get() = when {
+    FgTokens.retro -> Color(0xFFFFE98A)
+    FgTokens.depthform -> Color(0xFFFFE9B8)
+    FgTokens.higform -> Color(0xFFFFF3B0)
+    else -> Color(0xFFFFE680)
+}
+private val FgBoltYellow: Color get() = when {
+    FgTokens.retro -> Color(0xFFFFD21F)
+    FgTokens.depthform -> Color(0xFFF2B705)
+    FgTokens.higform -> Color(0xFFF5A623)
+    else -> Color(0xFFFFCC00)
+}
+private val FgMoonCream: Color get() = when {
+    FgTokens.retro -> Color(0xFFFFF6C9)
+    FgTokens.depthform -> Color(0xFFF0E3BC)
+    FgTokens.higform -> Color(0xFFF2D98C)
+    else -> Color(0xFFF2F2F7)
+}
+private val FgMoonCrater: Color get() = when {
+    FgTokens.retro -> Color(0xFFD9C98A)
+    FgTokens.depthform -> Color(0xFFD8C491)
+    FgTokens.higform -> Color(0xFFDFB95E)
+    else -> Color(0xFFC7C7CC)
+}
+private val FgCloudGrey: Color get() = when {
+    FgTokens.retro -> Color(0xFFD7D7D7)
+    FgTokens.depthform -> Color(0xFFF4F3EF)
+    FgTokens.higform -> Color(0xFFF4F6F7)
+    else -> Color(0xFF9DB2C8)
+}
+private val FgCloudShade: Color get() = when {
+    FgTokens.retro -> Color(0xFFA9A9A9)
+    FgTokens.depthform -> Color(0xFFB9C0C4)
+    FgTokens.higform -> Color(0xFFC9D4D8)
+    else -> Color(0xFF7E93AC)
+}
+private val FgRainBlue: Color get() = when {
+    FgTokens.retro -> Color(0xFF2E7DE9)
+    FgTokens.depthform -> Color(0xFF2E7FB8)
+    FgTokens.higform -> Color(0xFF3F9FD8)
+    else -> Color(0xFF007AFF)
+}
+private val FgSnowBlue: Color get() = when {
+    FgTokens.retro -> Color(0xFFD6ECFF)
+    FgTokens.depthform -> Color(0xFF9CC8E4)
+    FgTokens.higform -> Color(0xFF7FC4E8)
+    else -> Color(0xFF5AC8FA)
+}
+private val FgFogLine: Color get() = when {
+    FgTokens.retro -> Color(0xFFC7D6E2)
+    FgTokens.depthform -> Color(0xFF9AA6AB)
+    FgTokens.higform -> Color(0xFF9FB2B5)
+    else -> Color(0xFF8E8E93)
+}
+private val FgWindLine: Color get() = when {
+    FgTokens.retro -> Color(0xFFB9CBD9)
+    FgTokens.depthform -> Color(0xFF7E97A3)
+    FgTokens.higform -> Color(0xFF7FA8B5)
+    else -> Color(0xFF8E8E93)
+}
+/** Black outline in Retro only; transparent in every other skin. */
+private val FgOutline: Color get() = if (FgTokens.retro) Color.Black else Color.Transparent
 
 /**
  * Clear day: yellow disc with eight triangular rays and a pale
@@ -716,7 +783,30 @@ fun FgConditionIcon(
     modifier: Modifier = Modifier,
     contentDescription: String? = null
 ) {
-    val icon = remember(condition, isDaytime, FgTokens.higform) { getWeatherIcon(condition, isDaytime) }
+    val icon = remember(condition, isDaytime, FgTokens.skin) {
+        getWeatherIcon(condition, isDaytime)
+    }
+    // Retro shimmer (1.2.0): icon-local alpha/offset from Aura's
+    // 2.4 s cycle. Other skins, and Reduce Motion, hold still.
+    val shimmerActive = FgTokens.retro && !FgTokens.reduceMotion
+    var elapsedMs by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(shimmerActive) {
+        if (shimmerActive) {
+            val startMs = SystemClock.uptimeMillis()
+            while (true) {
+                elapsedMs = SystemClock.uptimeMillis() - startMs
+                delay(RetroIconShimmer.millisUntilNextWake(elapsedMs).coerceAtLeast(1L))
+            }
+        } else {
+            elapsedMs = 0L
+        }
+    }
+    val density = LocalDensity.current
+    val rainOffsetPx = if (shimmerActive && RetroIconShimmer.isRainFamily(condition)) {
+        with(density) { RetroIconShimmer.rainOffsetDpAt(elapsedMs).dp.toPx() }
+    } else {
+        0f
+    }
     // Optical-size normalization (1.0.3, Robert's 1.0.2 screenshot):
     // the sun's filled disc + rays fill their viewport and read much
     // larger than the cloud glyphs at the same box size, and the
@@ -737,6 +827,10 @@ fun FgConditionIcon(
         modifier = modifier.graphicsLayer {
             scaleX = opticalScale
             scaleY = opticalScale
+            if (shimmerActive) {
+                alpha = RetroIconShimmer.alphaAt(elapsedMs)
+                translationY = rainOffsetPx
+            }
         }
     )
 }

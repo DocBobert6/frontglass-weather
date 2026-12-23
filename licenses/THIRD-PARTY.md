@@ -8,7 +8,10 @@
   https://github.com/Kyant0/AndroidLiquidGlass
 - MapLibre Native — BSD-2-Clause.
   https://github.com/maplibre/maplibre-native
-- Background music — Creative Commons Attribution 4.0. See `MUSIC.md`.
+- Fjalla One and Barlow Condensed fonts — SIL Open Font License
+  1.1. See `FjallaOne-OFL.txt` and `BarlowCondensed-OFL.txt`.
+- Background music — Smooth Jazz set Creative Commons Attribution
+  4.0; Retro set from the ws4kp project (MIT). See `MUSIC.md`.
 
 Weather data sources are credited in the app under Settings, Data
 sources & attribution: National Weather Service, Open-Meteo, MRMS via

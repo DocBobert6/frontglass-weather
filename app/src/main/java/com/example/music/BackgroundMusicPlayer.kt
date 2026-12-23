@@ -10,9 +10,10 @@ import com.example.R
 import kotlin.random.Random
 
 /**
- * Background music: four CC BY 4.0 smooth-jazz tracks bundled in
- * res/raw (Kevin MacLeod and Jason Shaw; see licenses/MUSIC.md),
- * played at a low fixed volume, in random
+ * Background music: two bundled track sets in res/raw — Smooth Jazz
+ * (four CC BY 4.0 tracks by Kevin MacLeod and Jason Shaw) and Retro
+ * (four AI-generated tracks from the ws4kp project; see
+ * licenses/MUSIC.md) — played at a low fixed volume, in random
  * order, ONLY while the app is in the foreground.
  *
  * Owned by MainActivity (never by a composable, so it survives
@@ -36,13 +37,28 @@ class BackgroundMusicPlayer(context: Context) {
         /** Fixed playback volume — the music sits far under the UI. */
         const val VOLUME = 0.15f
 
-        /** The bundled tracks, in res/raw. */
-        val TRACKS: List<Int> = listOf(
+        /** Smooth Jazz set (default), in res/raw. */
+        val SMOOTH_JAZZ_TRACKS: List<Int> = listOf(
             R.raw.local_forecast_elevator,
             R.raw.smooth_lovin,
             R.raw.smooth_jazz_night,
             R.raw.smooth_sailing
         )
+
+        /** Retro set, in res/raw. */
+        val RETRO_TRACKS: List<Int> = listOf(
+            R.raw.catch_the_sun,
+            R.raw.crisp_day,
+            R.raw.rolling_clouds,
+            R.raw.strong_breeze
+        )
+
+        fun tracksFor(musicSet: String): List<Int> =
+            if (MusicSet.normalize(musicSet) == MusicSet.RETRO) {
+                RETRO_TRACKS
+            } else {
+                SMOOTH_JAZZ_TRACKS
+            }
     }
 
     private val appContext = context.applicationContext
@@ -50,6 +66,8 @@ class BackgroundMusicPlayer(context: Context) {
 
     private var mediaPlayer: MediaPlayer? = null
     private var currentIndex: Int = -1
+    private var trackSet: String = MusicSet.SMOOTH_JAZZ
+    private val tracks: List<Int> get() = tracksFor(trackSet)
     private var enabled: Boolean = false
     private var inForeground: Boolean = false
     private var hasFocus: Boolean = false
@@ -88,6 +106,23 @@ class BackgroundMusicPlayer(context: Context) {
             stop()
         }
         updatePlayback()
+    }
+
+    /**
+     * Switch the track set (Settings -> Music). Independent of the
+     * design skin. Switching while a track is playing stops it and
+     * starts a track from the new set at once; switching while
+     * paused or off just re-aims the next pick, so the new set is
+     * what plays on resume. Same-set calls are a no-op, so the
+     * settings flow can re-emit freely.
+     */
+    fun setTrackSet(musicSet: String) {
+        val normalized = MusicSet.normalize(musicSet)
+        if (trackSet == normalized) return
+        trackSet = normalized
+        val wasPlaying = mediaPlayer?.isPlaying == true
+        stop()
+        if (wasPlaying) updatePlayback()
     }
 
     /** Call from Activity.onStart — the app has come to the foreground. */
@@ -143,9 +178,9 @@ class BackgroundMusicPlayer(context: Context) {
         // starting the next track, so no player is ever orphaned.
         mediaPlayer?.release()
         mediaPlayer = null
-        val next = nextTrackIndex(currentIndex, TRACKS.size, Random.Default)
+        val next = nextTrackIndex(currentIndex, tracks.size, Random.Default)
         currentIndex = next
-        val player = MediaPlayer.create(appContext, TRACKS[next]) ?: return
+        val player = MediaPlayer.create(appContext, tracks[next]) ?: return
         player.setVolume(VOLUME, VOLUME)
         player.setOnCompletionListener {
             // Track ended: pick another at random (never the same twice).

@@ -382,7 +382,7 @@ private fun AlertExpandableCard(
                         onClick = onViewOnRadar,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = FgTokens.Accent,
-                            contentColor = androidx.compose.ui.graphics.Color.White
+                            contentColor = FgTokens.OnAccent
                         ),
                         shape = FgShapes.medium,
                         modifier = Modifier.fillMaxWidth()

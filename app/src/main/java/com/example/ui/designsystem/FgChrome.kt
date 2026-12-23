@@ -159,3 +159,57 @@ fun buildTickerItems(
     }
     return items
 }
+
+/**
+ * Ticker form per skin (1.2.0). Retro gets Aura's rotating fact
+ * bar: full width, ticker blue, one fact every 6 seconds, in the
+ * same reserved slot above the tab capsule — the no-cover-content
+ * rule (reserved space in the scroll padding) holds in every skin.
+ * Every other skin keeps the 1.0.4 corner pill.
+ */
+enum class TickerForm {
+    CORNER_PILL,
+    RETRO_BAR
+}
+
+fun tickerForm(skin: String): TickerForm =
+    if (skin == FgSkin.RETRO) TickerForm.RETRO_BAR else TickerForm.CORNER_PILL
+
+/** Retro fact-bar rotation period: Aura's 6 seconds. */
+const val RETRO_TICKER_PERIOD_MS: Long = 6_000L
+
+/**
+ * Header contents per tab and skin (hard requirement, 1.0.4):
+ * music toggle and battery are present on every tab in every skin,
+ * Sun & Moon included. Pure so the matrix is unit-tested.
+ */
+fun headerShowsBattery(
+    destinationName: String,
+    showSunMoon: Boolean,
+    skin: String
+): Boolean = true
+
+fun headerShowsMusicForSkin(
+    destinationName: String,
+    showSunMoon: Boolean,
+    skin: String
+): Boolean = true
+
+/**
+ * Diagnostics skin line (1.2.0): active skin, CRT state, music set.
+ * Pure so the exact wording is unit-tested.
+ */
+fun skinDiagnosticsLine(
+    skin: String,
+    crtSettingEnabled: Boolean,
+    reduceTransparency: Boolean,
+    musicSetLabel: String
+): String {
+    val crt = when {
+        FgSkin.normalize(skin) != FgSkin.RETRO -> "CRT n/a (Retro only)"
+        !crtSettingEnabled -> "CRT off"
+        reduceTransparency -> "CRT on, held off by Reduce Transparency"
+        else -> "CRT on"
+    }
+    return "Design ${FgSkin.labelFor(skin)}; $crt; music $musicSetLabel"
+}

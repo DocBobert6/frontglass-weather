@@ -56,3 +56,58 @@ val Typography = Typography(
     labelMedium = style(13, FontWeight.Medium, 18),
     labelSmall = style(11, FontWeight.Medium, 13),
 )
+
+/**
+ * Retro type (1.2.0): Aura's two condensed faces at Frontglass's
+ * sizes — Fjalla One carries numerals and display, Barlow Condensed
+ * carries words. Both SIL Open Font License 1.1 (licenses/). Sizes,
+ * line heights, and tracking match the Inter scale above so the
+ * layout does not move when the skin changes; only the face does.
+ * Body copy keeps Frontglass sentence case (structure and copy are
+ * unchanged in every skin); section titles, the header title, tab
+ * labels, and the ticker bar uppercase in Retro.
+ */
+val FjallaOneFamily: FontFamily = FontFamily(
+    Font(R.font.fjalla_one_regular, FontWeight.Normal),
+    Font(R.font.fjalla_one_regular, FontWeight.Medium),
+    Font(R.font.fjalla_one_regular, FontWeight.SemiBold),
+    Font(R.font.fjalla_one_regular, FontWeight.Bold)
+)
+
+val BarlowCondensedFamily: FontFamily = FontFamily(
+    Font(R.font.barlow_condensed_bold, FontWeight.Normal),
+    Font(R.font.barlow_condensed_bold, FontWeight.Medium),
+    Font(R.font.barlow_condensed_bold, FontWeight.SemiBold),
+    Font(R.font.barlow_condensed_bold, FontWeight.Bold)
+)
+
+private fun retroStyle(
+    size: Int,
+    weight: FontWeight,
+    line: Int,
+    numerals: Boolean = false
+) = TextStyle(
+    fontFamily = if (numerals) FjallaOneFamily else BarlowCondensedFamily,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    letterSpacing = 0.2.sp,
+    fontFeatureSettings = "tnum",
+)
+
+val RetroTypography = Typography(
+    displayLarge = retroStyle(34, FontWeight.Bold, 41, numerals = true),
+    displayMedium = retroStyle(28, FontWeight.Bold, 34, numerals = true),
+    headlineLarge = retroStyle(28, FontWeight.Bold, 34, numerals = true),
+    headlineMedium = retroStyle(22, FontWeight.Bold, 28),
+    headlineSmall = retroStyle(20, FontWeight.SemiBold, 25),
+    titleLarge = retroStyle(20, FontWeight.SemiBold, 25),
+    titleMedium = retroStyle(17, FontWeight.SemiBold, 22),
+    titleSmall = retroStyle(15, FontWeight.SemiBold, 20),
+    bodyLarge = retroStyle(17, FontWeight.Normal, 22),
+    bodyMedium = retroStyle(15, FontWeight.Normal, 20),
+    bodySmall = retroStyle(13, FontWeight.Normal, 18),
+    labelLarge = retroStyle(15, FontWeight.SemiBold, 20),
+    labelMedium = retroStyle(13, FontWeight.Medium, 18),
+    labelSmall = retroStyle(11, FontWeight.Medium, 13),
+)

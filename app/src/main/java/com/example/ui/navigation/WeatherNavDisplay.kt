@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,7 +84,10 @@ import com.example.ui.designsystem.TICKER_FADE_OUT_MS
 import com.example.ui.designsystem.TICKER_GAP_MS
 import com.example.ui.designsystem.TICKER_HOLD_MS
 import com.example.ui.designsystem.TICKER_POP_IN_MS
+import com.example.ui.designsystem.RETRO_TICKER_PERIOD_MS
+import com.example.ui.designsystem.TickerForm
 import com.example.ui.designsystem.TickerMode
+import com.example.ui.designsystem.tickerForm
 import com.example.ui.designsystem.batteryFillKind
 import com.example.ui.designsystem.batteryLabel
 import com.example.ui.designsystem.batteryState
@@ -143,6 +147,10 @@ fun WeatherNavDisplay(
     onSetAppearance: (String) -> Unit = {},
     design: String = "higdroid",
     onSetDesign: (String) -> Unit = {},
+    crtFilterEnabled: Boolean = true,
+    onSetCrtFilterEnabled: (Boolean) -> Unit = {},
+    musicSet: String = "smooth_jazz",
+    onSetMusicSet: (String) -> Unit = {},
     hapticsEnabled: Boolean = true,
     onSetHapticsEnabled: (Boolean) -> Unit = {},
     reduceMotion: Boolean = false,
@@ -179,7 +187,18 @@ fun WeatherNavDisplay(
     BackHandler(enabled = showSunMoon) { showSunMoon = false }
     val backdrop = rememberLayerBackdrop()
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize().background(FgTokens.Background)) {
+    // Depthform: layered ground lit from the top (one light
+    // source). Other skins: their flat background, unchanged.
+    val groundModifier = if (FgTokens.depthform) {
+        Modifier.background(
+            Brush.verticalGradient(
+                listOf(FgTokens.BackgroundTop, FgTokens.Background)
+            )
+        )
+    } else {
+        Modifier.background(FgTokens.Background)
+    }
+    BoxWithConstraints(modifier = modifier.fillMaxSize().then(groundModifier)) {
         val isWideScreen = maxWidth >= 600.dp
         // The header pill is pushed down by the display-cutout top
         // inset plus its 6dp vertical padding; the content must clear
@@ -201,7 +220,7 @@ fun WeatherNavDisplay(
             modifier = Modifier
                 .fillMaxSize()
                 .layerBackdrop(backdrop)
-                .background(FgTokens.Background)
+                .then(groundModifier)
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                 .padding(
                     top = contentTopPadding,
@@ -228,6 +247,10 @@ fun WeatherNavDisplay(
                 onSetAppearance = onSetAppearance,
                 design = design,
                 onSetDesign = onSetDesign,
+                crtFilterEnabled = crtFilterEnabled,
+                onSetCrtFilterEnabled = onSetCrtFilterEnabled,
+                musicSet = musicSet,
+                onSetMusicSet = onSetMusicSet,
                 hapticsEnabled = hapticsEnabled,
                 onSetHapticsEnabled = onSetHapticsEnabled,
                 reduceMotion = reduceMotion,
@@ -267,22 +290,34 @@ fun WeatherNavDisplay(
                     buildTickerItems(weatherState, viewModel.getUnitFormatter())
                 }
                 if (wideTickerItems.isNotEmpty()) {
-                    // Same small bottom-right corner pill as the phone
-                    // layout; no capsule to clear on wide screens, and
-                    // the rail is on the left, so it anchors to the
-                    // bottom margin. On Radar it sits below the radar
-                    // card, which reserves this space (see the phone
-                    // branch), so the two never overlap.
-                    TickerPill(
-                        items = wideTickerItems,
-                        reduceMotion = reduceMotion,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(
-                                end = 16.dp,
-                                bottom = FgBars.capsuleBottomMargin
-                            )
-                    )
+                    if (tickerForm(FgTokens.skin) == TickerForm.RETRO_BAR) {
+                        RetroTickerBar(
+                            items = wideTickerItems,
+                            reduceMotion = reduceMotion,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(
+                                    start = FgBars.railWidth + 28.dp,
+                                    end = 16.dp,
+                                    bottom = FgBars.capsuleBottomMargin
+                                )
+                        )
+                    } else {
+                        // Same small bottom-right corner pill as the
+                        // phone layout; no capsule to clear on wide
+                        // screens, and the rail is on the left, so it
+                        // anchors to the bottom margin.
+                        TickerPill(
+                            items = wideTickerItems,
+                            reduceMotion = reduceMotion,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(
+                                    end = 16.dp,
+                                    bottom = FgBars.capsuleBottomMargin
+                                )
+                        )
+                    }
                 }
                 GlassRail(
                     currentDestination = currentDestination,
@@ -314,16 +349,33 @@ fun WeatherNavDisplay(
                     buildTickerItems(weatherState, viewModel.getUnitFormatter())
                 }
                 if (tickerItems.isNotEmpty()) {
-                    TickerPill(
-                        items = tickerItems,
-                        reduceMotion = reduceMotion,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(
-                                end = 16.dp,
-                                bottom = FgBars.capsuleBottomMargin + FgBars.barHeight + FgBars.tickerGap
-                            )
-                    )
+                    if (tickerForm(FgTokens.skin) == TickerForm.RETRO_BAR) {
+                        // Retro fact bar in the same reserved slot
+                        // the pill uses, so content still scrolls
+                        // clear of it in every skin.
+                        RetroTickerBar(
+                            items = tickerItems,
+                            reduceMotion = reduceMotion,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    bottom = FgBars.capsuleBottomMargin + FgBars.barHeight + FgBars.tickerGap
+                                )
+                        )
+                    } else {
+                        TickerPill(
+                            items = tickerItems,
+                            reduceMotion = reduceMotion,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(
+                                    end = 16.dp,
+                                    bottom = FgBars.capsuleBottomMargin + FgBars.barHeight + FgBars.tickerGap
+                                )
+                        )
+                    }
                 }
                 GlassTabCapsule(
                     currentDestination = currentDestination,
@@ -469,10 +521,11 @@ private fun GlassHeader(
             )
         }
         Text(
-            text = if (showSunMoon) "Sun & Moon" else destination.label,
+            text = (if (showSunMoon) "Sun & Moon" else destination.label)
+                .let { if (FgTokens.retro) it.uppercase() else it },
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            color = FgTokens.Label,
+            color = if (FgTokens.retro) FgTokens.Accent else FgTokens.Label,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
@@ -775,6 +828,65 @@ private fun TickerPill(
     }
 }
 
+/**
+ * Retro ticker bar (1.2.0): Aura's rotating fact bar — full width,
+ * ticker blue, 1dp border, one fact every 6 seconds in uppercase.
+ * It occupies the same reserved slot as the corner pill (same
+ * height, same bottom offset), so the no-cover-content rule holds:
+ * scroll padding always reserves this space. Reduce Motion swaps
+ * facts instantly instead of fading.
+ */
+@Composable
+private fun RetroTickerBar(
+    items: List<String>,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier
+) {
+    var index by remember(items) { mutableStateOf(0) }
+    val alpha = remember { Animatable(1f) }
+    LaunchedEffect(items, reduceMotion) {
+        index = 0
+        if (items.size <= 1) return@LaunchedEffect
+        while (true) {
+            delay(RETRO_TICKER_PERIOD_MS)
+            if (!reduceMotion) {
+                alpha.animateTo(
+                    targetValue = 0f,
+                    animationSpec = tween(durationMillis = 200)
+                )
+            }
+            index = (index + 1) % items.size
+            if (!reduceMotion) {
+                alpha.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 200)
+                )
+            }
+        }
+    }
+    if (items.isEmpty()) return
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(FgBars.tickerHeight)
+            .background(FgTokens.TickerBlue, FgShapes.medium)
+            .border(1.dp, FgTokens.Border, FgShapes.medium)
+            .padding(horizontal = 14.dp)
+            .testTag("ticker_bar"),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            text = (items.getOrNull(index) ?: items.first()).uppercase(),
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
+            color = Color.White,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.graphicsLayer { this.alpha = alpha.value }
+        )
+    }
+}
+
 @Composable
 private fun GlassClock(zoneId: ZoneId, modifier: Modifier = Modifier) {
     var now by remember(zoneId) { mutableStateOf(ZonedDateTime.now(zoneId)) }
@@ -829,6 +941,10 @@ private fun ScreenContent(
     onSetAppearance: (String) -> Unit = {},
     design: String = "higdroid",
     onSetDesign: (String) -> Unit = {},
+    crtFilterEnabled: Boolean = true,
+    onSetCrtFilterEnabled: (Boolean) -> Unit = {},
+    musicSet: String = "smooth_jazz",
+    onSetMusicSet: (String) -> Unit = {},
     hapticsEnabled: Boolean = true,
     onSetHapticsEnabled: (Boolean) -> Unit = {},
     reduceMotion: Boolean = false,
@@ -944,6 +1060,10 @@ private fun ScreenContent(
             onSetAppearance = onSetAppearance,
             design = design,
             onSetDesign = onSetDesign,
+            crtFilterEnabled = crtFilterEnabled,
+            onSetCrtFilterEnabled = onSetCrtFilterEnabled,
+            musicSet = musicSet,
+            onSetMusicSet = onSetMusicSet,
             hapticsEnabled = hapticsEnabled,
             onSetHapticsEnabled = onSetHapticsEnabled,
             reduceMotion = reduceMotion,

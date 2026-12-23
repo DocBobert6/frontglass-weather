@@ -116,6 +116,8 @@ class MainActivity : ComponentActivity() {
             val musicEnabled by viewModel.musicEnabled.collectAsStateWithLifecycle()
             val appearance by viewModel.appearance.collectAsStateWithLifecycle()
             val design by viewModel.design.collectAsStateWithLifecycle()
+            val crtFilterEnabled by viewModel.crtFilterEnabled.collectAsStateWithLifecycle()
+            val musicSet by viewModel.musicSet.collectAsStateWithLifecycle()
             val hapticsEnabled by viewModel.hapticsEnabled.collectAsStateWithLifecycle()
             val reduceMotion by viewModel.reduceMotion.collectAsStateWithLifecycle()
             val reduceTransparency by viewModel.reduceTransparency.collectAsStateWithLifecycle()
@@ -131,6 +133,11 @@ class MainActivity : ComponentActivity() {
             // on/off. The player itself gates on the foreground state.
             LaunchedEffect(musicEnabled) {
                 musicPlayer.setEnabled(musicEnabled)
+            }
+
+            // Track set (Settings -> Music): independent of skin.
+            LaunchedEffect(musicSet) {
+                musicPlayer.setTrackSet(musicSet)
             }
 
             // Radar smoothing setting -> shader chain state (1.0.2).
@@ -152,7 +159,8 @@ class MainActivity : ComponentActivity() {
                 increaseContrast = increaseContrast,
                 reduceTransparency = reduceTransparency,
                 reduceMotion = reduceMotion,
-                hapticsEnabled = hapticsEnabled
+                hapticsEnabled = hapticsEnabled,
+                crtEnabled = crtFilterEnabled
             ) {
                 WeatherNavDisplay(
                     viewModel = viewModel,
@@ -172,6 +180,10 @@ class MainActivity : ComponentActivity() {
                     onSetAppearance = remember(viewModel) { { value: String -> viewModel.setAppearance(value) } },
                     design = design,
                     onSetDesign = remember(viewModel) { { value: String -> viewModel.setDesign(value) } },
+                    crtFilterEnabled = crtFilterEnabled,
+                    onSetCrtFilterEnabled = remember(viewModel) { { enabled: Boolean -> viewModel.setCrtFilterEnabled(enabled) } },
+                    musicSet = musicSet,
+                    onSetMusicSet = remember(viewModel) { { value: String -> viewModel.setMusicSet(value) } },
                     hapticsEnabled = hapticsEnabled,
                     onSetHapticsEnabled = remember(viewModel) { { enabled: Boolean -> viewModel.setHapticsEnabled(enabled) } },
                     reduceMotion = reduceMotion,

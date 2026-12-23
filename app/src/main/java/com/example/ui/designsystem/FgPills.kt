@@ -123,16 +123,26 @@ fun NavPillItem(
                     modifier = Modifier
                         .size(width = 52.dp, height = 32.dp)
                         .graphicsLayer { alpha = indicatorAlpha }
-                        .shadow(elevation = 3.dp, shape = FgShapes.pill, clip = false)
+                        .shadow(
+                            elevation = if (FgTokens.retro) 0.dp else 3.dp,
+                            shape = FgShapes.pill,
+                            clip = false
+                        )
                         .background(
                             color = when {
+                                FgTokens.retro -> FgTokens.PanelLight
+                                FgTokens.depthform -> FgTokens.Panel
                                 FgTokens.dark -> FgTokens.PanelLight
                                 FgTokens.higform -> FgTokens.Panel
                                 else -> Color.White
                             },
                             shape = FgShapes.pill
                         )
-                        .border(0.5.dp, FgTokens.Border, FgShapes.pill)
+                        .border(
+                            if (FgTokens.retro) 1.dp else 0.5.dp,
+                            FgTokens.Border,
+                            FgShapes.pill
+                        )
                 )
                 Icon(
                     imageVector = icon,
@@ -155,7 +165,7 @@ fun NavPillItem(
         }
         Spacer(modifier = Modifier.height(1.dp))
         Text(
-            text = label,
+            text = if (FgTokens.retro) label.uppercase() else label,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             color = if (selected) FgTokens.Accent else FgTokens.SecondaryLabel,
             maxLines = 1,
@@ -218,6 +228,9 @@ fun PillSegmentedControl(
             .glassSurface(
                 shape = FgShapes.pill,
                 tint = when {
+                    FgTokens.retro -> FgTokens.Background
+                    FgTokens.depthform && FgTokens.dark -> Color(0xD91E2328)
+                    FgTokens.depthform -> Color(0xD9DFE2DE)
                     FgTokens.higform && FgTokens.dark -> Color(0xD9243139)
                     FgTokens.higform -> Color(0xD9D7E8EA)
                     FgTokens.dark -> Color(0xD93A3A3C)
@@ -235,7 +248,7 @@ fun PillSegmentedControl(
                     .weight(1f)
                     .fillMaxHeight()
                     .shadow(
-                        elevation = if (selected) 3.dp else 0.dp,
+                        elevation = if (selected && !FgTokens.retro) 3.dp else 0.dp,
                         shape = FgShapes.pill,
                         clip = false
                     )
@@ -243,6 +256,8 @@ fun PillSegmentedControl(
                     .background(
                         if (selected) {
                             when {
+                                FgTokens.retro -> FgTokens.Accent
+                                FgTokens.depthform -> FgTokens.Panel
                                 FgTokens.higform && FgTokens.dark -> FgTokens.PanelLight
                                 FgTokens.higform -> FgTokens.Panel
                                 FgTokens.dark -> Color(0xFF636366)
@@ -268,7 +283,11 @@ fun PillSegmentedControl(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (selected) FgTokens.Label else FgTokens.SecondaryLabel,
+                    color = when {
+                        selected && FgTokens.retro -> FgTokens.OnAccent
+                        selected -> FgTokens.Label
+                        else -> FgTokens.SecondaryLabel
+                    },
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -301,7 +320,8 @@ fun IosSwitch(
             .background(
                 when {
                     !checked -> FgTokens.SystemFill
-                    FgTokens.higform -> FgTokens.Accent
+                    FgTokens.higform || FgTokens.depthform || FgTokens.retro ->
+                        FgTokens.Accent
                     else -> FgTokens.SystemGreen
                 }
             )
@@ -349,7 +369,11 @@ fun FgSectionTitle(
             text = text.uppercase(),
             style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.5.sp),
             fontWeight = FontWeight.SemiBold,
-            color = FgTokens.SecondaryLabel,
+            color = when {
+                FgTokens.retro -> FgTokens.Accent
+                FgTokens.depthform -> FgTokens.Label
+                else -> FgTokens.SecondaryLabel
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

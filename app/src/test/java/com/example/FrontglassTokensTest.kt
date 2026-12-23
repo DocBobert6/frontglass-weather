@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import com.example.domain.model.AlertSeverity
 import com.example.ui.designsystem.FgColors
 import com.example.ui.designsystem.FgShapes
+import com.example.ui.designsystem.FgSkin
 import com.example.ui.designsystem.FgTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,6 +17,7 @@ class FrontglassTokensTest {
 
     @Test
     fun severityScale_oneColourAndLabelPerLevel() {
+        FgTokens.skin = FgSkin.HIGDROID
         FgTokens.dark = false
         val expected = mapOf(
             AlertSeverity.Extreme to (Color(0xFFFF3B30) to "Extreme"),
@@ -35,6 +37,7 @@ class FrontglassTokensTest {
 
     @Test
     fun aqiScale_bandsMatchAirScreen() {
+        FgTokens.skin = FgSkin.HIGDROID
         FgTokens.dark = false
         FgTokens.increaseContrast = false
         assertEquals(Color(0x993C3C43), FgColors.aqiColor(null))
@@ -48,6 +51,7 @@ class FrontglassTokensTest {
 
     @Test
     fun shapes_concentricRadii() {
+        FgTokens.skin = FgSkin.HIGDROID
         assertEquals(CornerSize(12.dp), FgShapes.small.topStart)
         assertEquals(CornerSize(20.dp), FgShapes.medium.topStart)
         assertEquals(CornerSize(20.dp), FgShapes.large.topStart)
@@ -57,7 +61,7 @@ class FrontglassTokensTest {
     @Test
     fun semanticTokens_lightAndDark() {
         FgTokens.increaseContrast = false
-        FgTokens.higform = false
+        FgTokens.skin = FgSkin.HIGDROID
         FgTokens.dark = false
         assertEquals(Color(0xFFF2F2F7), FgTokens.Background)
         assertEquals(Color(0xFFFFFFFF), FgTokens.Panel)
@@ -92,7 +96,7 @@ class FrontglassTokensTest {
     @Test
     fun higformTokens_lightIsLightAndInkSoftened() {
         FgTokens.increaseContrast = false
-        FgTokens.higform = true
+        FgTokens.skin = FgSkin.HIGFORM
         FgTokens.dark = false
         assertEquals(Color(0xFFE7EFEA), FgTokens.Background)
         assertEquals(Color(0xFFFCFAF5), FgTokens.Panel)
@@ -117,6 +121,6 @@ class FrontglassTokensTest {
         assertEquals(Color(0xFF3FB6D9), FgTokens.Accent)
         assertEquals(Color(0xFFF4ECD9), FgTokens.HeroInk)
         FgTokens.dark = false
-        FgTokens.higform = false
+        FgTokens.skin = FgSkin.HIGDROID
     }
 }

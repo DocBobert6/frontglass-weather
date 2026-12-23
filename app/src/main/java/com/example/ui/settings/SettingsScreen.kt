@@ -72,7 +72,10 @@ import com.example.ui.designsystem.FgTokens
 import com.example.ui.designsystem.PillSegmentedControl
 import com.example.ui.designsystem.IosSwitch
 import com.example.ui.designsystem.GlassCapability
+import com.example.music.MusicSet
 import com.example.ui.designsystem.FgSectionHeader
+import com.example.ui.designsystem.FgSkin
+import com.example.ui.designsystem.skinDiagnosticsLine
 import com.example.update.CheckOutcome
 import com.example.update.UpdateChecker
 
@@ -98,6 +101,10 @@ fun SettingsScreen(
     onSetAppearance: (String) -> Unit = {},
     design: String = "higdroid",
     onSetDesign: (String) -> Unit = {},
+    crtFilterEnabled: Boolean = true,
+    onSetCrtFilterEnabled: (Boolean) -> Unit = {},
+    musicSet: String = "smooth_jazz",
+    onSetMusicSet: (String) -> Unit = {},
     hapticsEnabled: Boolean = true,
     onSetHapticsEnabled: (Boolean) -> Unit = {},
     reduceMotion: Boolean = false,
@@ -304,17 +311,34 @@ fun SettingsScreen(
                             color = FgTokens.Label
                         )
                         Text(
-                            text = "HIGform keeps the same screens in a warmer, subject-colored design.",
+                            text = when (FgSkin.normalize(design)) {
+                                FgSkin.DEPTHFORM ->
+                                    "Depthform: layered depth and lifelike light over the same screens. Dark is a true-black OLED design."
+                                FgSkin.HIGFORM ->
+                                    "HIGform keeps the same screens in a warmer, subject-colored design."
+                                FgSkin.RETRO ->
+                                    "Retro: the flat navy broadcast look. It keeps its own palette in light and dark; your appearance choice returns when you leave it."
+                                else ->
+                                    "HIGdroid: the original design."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = FgTokens.SecondaryLabel
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         PillSegmentedControl(
-                            options = listOf("HIGdroid", "HIGform"),
-                            selectedIndex = if (design == "higform") 1 else 0,
-                            onSelect = { onSetDesign(listOf("higdroid", "higform")[it]) },
+                            options = FgSkin.LABELS,
+                            selectedIndex = FgSkin.indexOf(design),
+                            onSelect = { onSetDesign(FgSkin.ORDERED[it]) },
                             modifier = Modifier.fillMaxWidth()
                         )
+                        if (FgSkin.normalize(design) == FgSkin.RETRO) {
+                            AppearanceToggleRow(
+                                "CRT filter on radar",
+                                "Scanlines, phosphor tint, and tube softness over the radar map",
+                                crtFilterEnabled,
+                                onSetCrtFilterEnabled
+                            )
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                         AppearanceToggleRow("Haptics", "Selection and toggle feedback", hapticsEnabled, onSetHapticsEnabled)
                         AppearanceToggleRow("Reduce Motion", "Springs become instant changes", reduceMotion, onSetReduceMotion)
@@ -322,6 +346,35 @@ fun SettingsScreen(
                         AppearanceToggleRow("Increase Contrast", "Stronger labels, separators, and glass edges", increaseContrast, onSetIncreaseContrast)
                         AppearanceToggleRow("Radar smoothing", "Smoother, sharper radar echoes; palette stays either way", radarSmoothing, onSetRadarSmoothing)
                         AppearanceToggleRow("Local pollen & mold counts", "Measured counts from the nearest local counting station, when one is in range", groundTruthPollen, onSetGroundTruthPollen)
+                    }
+                }
+            }
+        }
+
+        // Music track set (1.2.0): independent of the design skin —
+        // any skin can play either set, and Retro does not force it.
+        item {
+            Column {
+                FgSectionHeader("Music")
+                FgCard(shape = FgShapes.medium, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Track set",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = FgTokens.Label
+                        )
+                        Text(
+                            text = "Plays in random order while the app is open, from the header music toggle on every tab. Works with every design.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FgTokens.SecondaryLabel
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        PillSegmentedControl(
+                            options = MusicSet.LABELS,
+                            selectedIndex = MusicSet.indexOf(musicSet),
+                            onSelect = { onSetMusicSet(MusicSet.ORDERED[it]) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
@@ -457,7 +510,7 @@ fun SettingsScreen(
                             onClick = { requestBatteryExemption() },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = FgTokens.Accent,
-                                contentColor = androidx.compose.ui.graphics.Color.White
+                                contentColor = FgTokens.OnAccent
                             ),
                             shape = FgShapes.medium,
                             modifier = Modifier.testTag("request_battery_exemption")
@@ -504,7 +557,7 @@ fun SettingsScreen(
                             onClick = { showSearchPlaceDialog = true },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = FgTokens.Accent,
-                                contentColor = androidx.compose.ui.graphics.Color.White
+                                contentColor = FgTokens.OnAccent
                             ),
                             shape = FgShapes.small
                         ) {
@@ -677,7 +730,7 @@ fun SettingsScreen(
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = FgTokens.Accent,
-                                contentColor = androidx.compose.ui.graphics.Color.White
+                                contentColor = FgTokens.OnAccent
                             ),
                             shape = FgShapes.medium
                         ) {
@@ -726,7 +779,9 @@ fun SettingsScreen(
                     AttributionRow("Radar basemap", "Esri World Light/Dark Gray Base and Reference, following appearance")
                     AttributionRow("Satellite imagery", "NASA GIBS (EOSDIS) GOES-East ABI")
                     AttributionRow("Display font", "Inter variable, SIL Open Font License 1.1 (rsms/inter)")
-                    AttributionRow("Background music", "\"Local Forecast - Elevator\" and \"Smooth Lovin\" by Kevin MacLeod (incompetech.com), CC BY 4.0; \"Smooth Jazz Night\" and \"Smooth Sailing\" by Jason Shaw (audionautix.com), CC BY 4.0")
+                    AttributionRow("Retro fonts", "Fjalla One and Barlow Condensed, SIL Open Font License 1.1")
+                    AttributionRow("Background music — Smooth Jazz", "\"Local Forecast - Elevator\" and \"Smooth Lovin\" by Kevin MacLeod (incompetech.com), CC BY 4.0; \"Smooth Jazz Night\" and \"Smooth Sailing\" by Jason Shaw (audionautix.com), CC BY 4.0")
+                    AttributionRow("Background music — Retro", "Four AI-generated tracks from the ws4kp project (netbymatt/ws4kp), unencumbered by copyright; ws4kp is MIT licensed")
                     AttributionRow("Icons", "Phosphor Icons (MIT) and original Frontglass glyphs")
                     AttributionRow("Glass", "Kyant0 AndroidLiquidGlass backdrop (Apache-2.0)")
                     AttributionRow("Map rendering", "MapLibre Native (BSD-2-Clause)")
@@ -786,7 +841,7 @@ fun SettingsScreen(
                             enabled = !UpdateChecker.checking,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = FgTokens.Accent,
-                                contentColor = androidx.compose.ui.graphics.Color.White
+                                contentColor = FgTokens.OnAccent
                             ),
                             shape = FgShapes.medium
                         ) {
@@ -802,7 +857,7 @@ fun SettingsScreen(
                                 onClick = { UpdateChecker.downloadAndInstall(context) },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = FgTokens.Accent,
-                                    contentColor = androidx.compose.ui.graphics.Color.White
+                                    contentColor = FgTokens.OnAccent
                                 ),
                                 shape = FgShapes.medium
                             ) {
@@ -895,10 +950,10 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Button(
-                            onClick = { report = runDiagnostics(context, appearance) },
+                            onClick = { report = runDiagnostics(context, appearance, design, crtFilterEnabled, musicSet) },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = FgTokens.Accent,
-                                contentColor = androidx.compose.ui.graphics.Color.White
+                                contentColor = FgTokens.OnAccent
                             ),
                             shape = FgShapes.pill,
                             modifier = Modifier.testTag("run_diagnostics")
@@ -1009,7 +1064,7 @@ fun SettingsScreen(
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = FgTokens.Accent,
-                        contentColor = androidx.compose.ui.graphics.Color.White
+                        contentColor = FgTokens.OnAccent
                     ),
                     shape = FgShapes.medium
                 ) {
@@ -1047,11 +1102,27 @@ private fun AppearanceToggleRow(
     }
 }
 
-private fun runDiagnostics(context: Context, appearance: String): String {
+private fun runDiagnostics(
+    context: Context,
+    appearance: String,
+    design: String = "higdroid",
+    crtFilterEnabled: Boolean = true,
+    musicSet: String = "smooth_jazz"
+): String {
     val checks = mutableListOf<Pair<String, Boolean>>()
     checks += "Inter font bundled" to (context.resources.getIdentifier("inter_variable", "font", context.packageName) != 0)
     checks += "Glass capability: ${GlassCapability.describe()}" to true
     checks += "Appearance is $appearance" to (appearance in listOf("system", "light", "dark"))
+    checks += skinDiagnosticsLine(
+        skin = design,
+        crtSettingEnabled = crtFilterEnabled,
+        reduceTransparency = FgTokens.reduceTransparency,
+        musicSetLabel = MusicSet.labelFor(musicSet)
+    ) to (FgSkin.normalize(design) in FgSkin.ORDERED)
+    checks += "Retro fonts bundled" to (
+        context.resources.getIdentifier("fjalla_one_regular", "font", context.packageName) != 0 &&
+            context.resources.getIdentifier("barlow_condensed_bold", "font", context.packageName) != 0
+        )
     checks += "Reduce Transparency ${if (FgTokens.reduceTransparency) "on (solid frost)" else "off"}" to true
     val widgetReceivers = listOf(
         "com.example.ui.widget.FrontglassWidgetReceiver",
@@ -1063,9 +1134,11 @@ private fun runDiagnostics(context: Context, appearance: String): String {
             context.packageManager.getReceiverInfo(android.content.ComponentName(context, name), 0)
         }.isSuccess
     }
-    checks += "Music tracks bundled (4)" to listOf(
+    checks += "Music tracks bundled (8: Smooth Jazz 4 + Retro 4)" to listOf(
         com.example.R.raw.local_forecast_elevator, com.example.R.raw.smooth_lovin,
-        com.example.R.raw.smooth_jazz_night, com.example.R.raw.smooth_sailing
+        com.example.R.raw.smooth_jazz_night, com.example.R.raw.smooth_sailing,
+        com.example.R.raw.catch_the_sun, com.example.R.raw.crisp_day,
+        com.example.R.raw.rolling_clouds, com.example.R.raw.strong_breeze
     ).all { it != 0 }
     checks += "Radar basemap follows appearance (${if (FgTokens.dark) "dark" else "light"} gray)" to true
     checks += com.example.ui.radar.engine.RadarRenderState.diagnosticsLine() to true

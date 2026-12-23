@@ -31,19 +31,20 @@ jobs:
             exit 1
           fi
 
-      - name: No Material icons or retro references in shipped source
+      - name: No Material icons; Retro skin naming in shipped source
         run: |
           set -euo pipefail
           if grep -rn "Icons.Default" app/src/main/java; then
             echo "Material icons must not ship; use Frontglass glyphs"
             exit 1
           fi
-          if grep -rniE "ws4000|star4000|fjalla|barlow|ws4kp" app/src/main README.md PROOF.md; then
-            echo "Retired presentation reference found"
-            exit 1
-          fi
-          if grep -rnE "CrtFilter|RadarWidgetCrt|crtFilterEnabled" app/src/main/java; then
-            echo "Retired radar effect reference found"
+          # 1.2.0: the Retro skin and its CRT radar filter are
+          # authorised. The skin is named "Retro" in all user-facing
+          # text; the historical product name must not appear as a
+          # skin or product name in shipped source or docs. Factual
+          # ws4kp attribution lives in licenses/ and Data sources.
+          if grep -rniE "weatherstar|star4000" app/src/main README.md PROOF.md RELEASE_NOTES.md; then
+            echo "Skin must be named Retro, not by the historical product name"
             exit 1
           fi
 

@@ -78,6 +78,10 @@ class WeatherViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "system")
     val design: StateFlow<String> = settingsManager.designFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "higdroid")
+    val crtFilterEnabled: StateFlow<Boolean> = settingsManager.crtFilterEnabledFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+    val musicSet: StateFlow<String> = settingsManager.musicSetFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "smooth_jazz")
     val hapticsEnabled: StateFlow<Boolean> = settingsManager.hapticsEnabledFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val reduceMotion: StateFlow<Boolean> = settingsManager.reduceMotionFlow
@@ -341,6 +345,12 @@ class WeatherViewModel(
     }
     fun setDesign(design: String) {
         viewModelScope.launch { settingsManager.setDesign(design) }
+    }
+    fun setCrtFilterEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsManager.setCrtFilterEnabled(enabled) }
+    }
+    fun setMusicSet(musicSet: String) {
+        viewModelScope.launch { settingsManager.setMusicSet(musicSet) }
     }
     fun setHapticsEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsManager.setHapticsEnabled(enabled) }

@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.music.MusicSet
+import com.example.ui.designsystem.FgSkin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -22,6 +24,8 @@ class SettingsManager(private val context: Context) {
         val KEY_MUSIC_ENABLED = booleanPreferencesKey("music_enabled")
         val KEY_APPEARANCE = stringPreferencesKey("appearance")
         val KEY_DESIGN = stringPreferencesKey("design")
+        val KEY_CRT_FILTER_ENABLED = booleanPreferencesKey("crt_filter_enabled")
+        val KEY_MUSIC_SET = stringPreferencesKey("music_set")
         val KEY_HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val KEY_REDUCE_TRANSPARENCY = booleanPreferencesKey("reduce_transparency")
@@ -76,10 +80,26 @@ class SettingsManager(private val context: Context) {
         preferences[KEY_APPEARANCE] ?: "system"
     }
 
-    // Design skin (1.1.0): "higdroid" (default, including upgraders
-    // with no stored value) or "higform".
+    // Design skin: "higdroid" (default, including upgraders with no
+    // stored value), "depthform", "higform", or "retro" (1.2.0).
+    // A stored 1.1.0 selection is preserved; unknown values read as
+    // HIGdroid. Picker order lives in FgSkin.
     val designFlow: Flow<String> = context.dataStore.data.map { preferences ->
-        preferences[KEY_DESIGN] ?: "higdroid"
+        FgSkin.normalize(preferences[KEY_DESIGN])
+    }
+
+    // Radar CRT filter (1.2.0): shown only in the Retro skin, on by
+    // default there — the era look includes the tube. The stored
+    // value is kept while other skins are active and applies again
+    // on returning to Retro.
+    val crtFilterEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[KEY_CRT_FILTER_ENABLED] ?: true
+    }
+
+    // Music track set (1.2.0): "smooth_jazz" (default, including
+    // upgraders) or "retro". Independent of the design skin.
+    val musicSetFlow: Flow<String> = context.dataStore.data.map { preferences ->
+        MusicSet.normalize(preferences[KEY_MUSIC_SET])
     }
     val hapticsEnabledFlow: Flow<Boolean> = context.dataStore.data.map { it[KEY_HAPTICS_ENABLED] ?: true }
     val reduceMotionFlow: Flow<Boolean> = context.dataStore.data.map { it[KEY_REDUCE_MOTION] ?: false }
@@ -160,7 +180,13 @@ class SettingsManager(private val context: Context) {
         context.dataStore.edit { it[KEY_APPEARANCE] = appearance }
     }
     suspend fun setDesign(design: String) {
-        context.dataStore.edit { it[KEY_DESIGN] = design }
+        context.dataStore.edit { it[KEY_DESIGN] = FgSkin.normalize(design) }
+    }
+    suspend fun setCrtFilterEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_CRT_FILTER_ENABLED] = enabled }
+    }
+    suspend fun setMusicSet(musicSet: String) {
+        context.dataStore.edit { it[KEY_MUSIC_SET] = MusicSet.normalize(musicSet) }
     }
     suspend fun setHapticsEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_HAPTICS_ENABLED] = enabled }

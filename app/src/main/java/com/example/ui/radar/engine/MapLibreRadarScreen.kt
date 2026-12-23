@@ -190,8 +190,32 @@ fun RadarEngineScreen(
         }
     }
 
+    // Retro CRT (1.2.0): final stage over the finished map — the
+    // 1.0.2 smoothing/palette chain runs first in the tile pipeline,
+    // then softness/bloom on the map layer and the mask overlay
+    // above it, below the chrome so controls and legend stay crisp.
+    // Active only in Retro with the setting on and Reduce
+    // Transparency off; every other skin is the 1.1.0 radar.
+    val crtActive = CrtFilter.isActive(
+        skin = FgTokens.skin,
+        settingEnabled = FgTokens.crtEnabled,
+        reduceTransparency = FgTokens.reduceTransparency
+    )
+
     Box(modifier = modifier.fillMaxSize()) {
-        AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+        AndroidView(
+            factory = { mapView },
+            modifier = Modifier
+                .fillMaxSize()
+                .crtTubeSoftness(CrtFilter.RADAR_STRENGTH, crtActive)
+        )
+        if (crtActive) {
+            CrtRadarOverlay(
+                modifier = Modifier.fillMaxSize(),
+                strength = CrtFilter.RADAR_STRENGTH,
+                reduceMotion = FgTokens.reduceMotion
+            )
+        }
 
         // One top glass row: layer segmented + Live/Forecast chip.
         Row(
@@ -290,7 +314,7 @@ fun RadarEngineScreen(
                             text = "Retry",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White
+                            color = FgTokens.OnAccent
                         )
                     }
                 }
@@ -344,7 +368,7 @@ fun RadarEngineScreen(
                             Icon(
                                 imageVector = if (isPlaying) FgIcons.Pause else FgIcons.Play,
                                 contentDescription = if (isPlaying) "Pause" else "Play",
-                                tint = Color.White,
+                                tint = FgTokens.OnAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                         }

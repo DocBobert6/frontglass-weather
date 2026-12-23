@@ -22,7 +22,7 @@ object FgColors {
 
     /** The de-facto brand accent, pasted 13 times before tokenisation. */
     val Accent: Color get() = FgTokens.Accent
-    val OnAccent: Color = Color.White
+    val OnAccent: Color get() = FgTokens.OnAccent
     val AccentContainer: Color get() = FgTokens.PanelLight
 
     /** Warning amber — stale-data text and error icons. */

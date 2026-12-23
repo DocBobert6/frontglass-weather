@@ -1,12 +1,16 @@
-# Frontglass Weather 1.1.0
+# Frontglass Weather 1.2.0
 
 ## New features
 
-- A second design, HIGform, joins the original in Settings under Appearance. HIGdroid stays the default and looks exactly as before. HIGform keeps every screen, tab, and reading the same, in a warmer subject-colored design: a genuinely light light mode, matte paper surfaces with soft stepped depth, a warm lit hero panel with a serif temperature, sky-teal accent on every active control including switches, matte frosted glass with a rim of light on the floating chrome, and weather icons in their true colors — a plainly yellow-orange sun, soft white cloud, blue-gray rain.
+- Two more designs join HIGdroid and HIGform in Settings under Appearance, in this order: HIGdroid, Depthform, HIGform, Retro. Every screen, tab, and reading stays the same in all four; switching applies immediately and keeps your places and settings.
+- Depthform is layered depth over flat slabs: a lit layered ground, raised matte-paper cards with soft shadows from one top light, a sky-lit hero panel, steel-sky accent, and true-color weather icons. Light mode is genuinely light; dark mode is a true-black OLED design with separation by edges.
+- Retro is the flat navy broadcast look: navy panels with 1dp borders and square-ish corners, yellow headings and temperature, condensed type, illustrated condition icons with a slow shimmer, flat header and tab bars, and a rotating fact bar above the tabs. It keeps its own palette in light and dark; your appearance choice returns when you leave it.
+- In Retro, the radar can wear a CRT filter — scanlines, phosphor tint, vignette, and tube softness over the map, with the controls and legend staying crisp above it. It is on by default in Retro and can be turned off in Settings under Appearance; other designs keep the radar exactly as before.
+- Music gains a track-set choice in Settings under Music: Smooth Jazz (the current four tracks, still the default) or Retro (four more tracks in the same spirit). Either set works with every design; picking the Retro design does not change your music.
 
 ## Improvements
 
-- Switching design or appearance applies immediately, with no restart and no change to places, settings, or data.
+- Diagnostics now reports the active design, the CRT state, and the music track set.
 
 ## Bug fixes
 

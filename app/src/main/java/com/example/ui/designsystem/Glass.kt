@@ -41,13 +41,22 @@ fun Modifier.glassSurface(
     shape: Shape = RoundedCornerShape(percent = 50),
     tint: Color? = null,
 ): Modifier {
+    // Retro: glass is off. Flat panel, 1dp border, no elevation,
+    // no blur, no shadow — the broadcast chrome is a solid bar.
+    if (FgTokens.retro) {
+        return this
+            .clip(shape)
+            .background(tint ?: FgTokens.Panel)
+            .border(width = 1.dp, color = FgTokens.Border, shape = shape)
+    }
     val backdrop = LocalBackdrop.current
     val useGlass = backdrop != null && !FgTokens.reduceTransparency && GlassCapability.blurSupported
     val edge = when {
         FgTokens.increaseContrast -> FgTokens.Border
-        // HIGform: rim light only — a hairline of light on the lit edge.
-        FgTokens.higform && FgTokens.dark -> Color(0x47FFFFFF)
-        FgTokens.higform -> Color(0x99FFFFFF)
+        // HIGform/Depthform: rim light only — a hairline of light
+        // on the lit edge, from the one top light.
+        (FgTokens.higform || FgTokens.depthform) && FgTokens.dark -> Color(0x47FFFFFF)
+        FgTokens.higform || FgTokens.depthform -> Color(0x99FFFFFF)
         FgTokens.dark -> Color(0x4DFFFFFF)
         else -> Color(0x33000000)
     }
@@ -61,9 +70,12 @@ fun Modifier.glassSurface(
                 effects = {
                     vibrancy()
                     blur(18.dp.toPx())
-                    // HIGform glass is matte frost: no lens refraction,
-                    // rim light only. HIGdroid keeps full Liquid Glass.
-                    if (!FgTokens.higform && GlassCapability.lensSupported) {
+                    // HIGform/Depthform glass is matte frost: no lens
+                    // refraction, rim light only. HIGdroid keeps full
+                    // Liquid Glass.
+                    if (!FgTokens.higform && !FgTokens.depthform &&
+                        GlassCapability.lensSupported
+                    ) {
                         lens(12.dp.toPx(), 24.dp.toPx())
                     }
                 },

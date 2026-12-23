@@ -1,6 +1,6 @@
 # Frontglass Weather proof
 
-Version 1.0.4, versionCode 5, package `app.frontglass.weather`.
+Version 1.2.0, versionCode 7, package `app.frontglass.weather`.
 
 ## Stack mapping
 
@@ -18,6 +18,11 @@ Version 1.0.4, versionCode 5, package `app.frontglass.weather`.
 | Diagnostics | Settings, Diagnostics, Run all tests |
 | Widgets | RemoteViews with semantic light/dark colors and simulated glass |
 | Release guards | Unit tests, Robolectric MainActivity startup gate, DEX register guard |
+| Designs (1.2.0) | Four skins over one structure, picker order HIGdroid / Depthform / HIGform / Retro; HIGdroid and HIGform token values unchanged from 1.1.0 |
+| Depthform | Layered lit ground, raised matte-paper cards, sky-lit hero, steel-sky accent; dark is the OLED variant (true black, edge separation) |
+| Retro | Flat navy broadcast palette pinned in light and dark, 1dp borders, 4/6/8dp radii, glass off, condensed OFL type, outlined icons with shimmer, rotating fact bar in the reserved ticker slot |
+| CRT radar (Retro) | Aura radar tuning ported (scanlines, grille, tint, vignette, grain, fringe, 0.5dp softness, thresholded bloom), final stage over the 1.0.2 smoothing/palette chain, below chrome |
+| Music sets | Smooth Jazz (CC BY 4.0, default) or Retro (ws4kp AI-generated tracks, MIT project), independent of skin |
 
 ## Named deviations and ceilings
 
@@ -50,6 +55,33 @@ Version 1.0.4, versionCode 5, package `app.frontglass.weather`.
   bars" rule, ordered by Robert. Swipe reveals them temporarily;
   multi-window keeps them. The header battery indicator replaces
   the hidden system readout.
+- Retro palette pinning (1.2.0): the broadcast palette ignores the
+  light/dark appearance choice while Retro is active; the stored
+  appearance is untouched and returns on leaving the skin. The
+  radar basemap follows the pinned dark. Body copy stays sentence
+  case (structure and copy are identical in every skin); headings,
+  tab labels, and the ticker bar uppercase. The radar palette
+  remains the 1.0.2 Apple palette in Retro, with the CRT as the
+  final stage — no separate era palette.
+- CRT filter (1.2.0) defaults on in Retro, is visible only there,
+  and is held off by Reduce Transparency; grain stills under
+  Reduce Motion. The pixel pass (two full-screen GPU blurs) needs
+  API 31+ and re-renders when the map changes; below that only the
+  mask draws. Chrome and legend sit above the filter and stay
+  crisp, which is the label-legibility guard.
+- Depthform deviations (1.2.0), named: immersive hidden system
+  bars with header battery/music (owner direction), corner ticker
+  pill behaviour, INTERNET core job, Inter type shared with the
+  HIG skins (no per-app face yet), no Material You option, settings
+  as one grouped scroll instead of a hub, widgets keep semantic
+  colors in every skin. Depthform dark is the OLED variant; there
+  is no separate OLED toggle. Shadows are Compose elevation from
+  the one top light — an approximation of ray-traced light, not
+  the thing itself.
+- Music set independence (1.2.0): the Retro skin does not switch
+  the music, and the Retro track set plays in any skin. The header
+  toggle tint is the skin accent while playing (blue in HIGdroid,
+  yellow in Retro), secondary when off.
 - Ground-truth pollen stations (1.0.3) publish their own counts for
   public/media dissemination but carry no explicit open-data
   license; that ceiling is stated in the README. Coverage is two
@@ -62,8 +94,7 @@ Version 1.0.4, versionCode 5, package `app.frontglass.weather`.
 Five tabs in order: Forecast, Radar, Alerts with badge, Air Quality,
 Settings. Forecast order, hero metrics, three widgets,
 data sources, alerts, radar ranges, air quality, Sun & Moon, settings,
-and in-app update check are carried over. Appearance replaces the old
-radar effect setting; no retro element carries over. The ticker
+and in-app update check are carried over. The ticker
 returned in 1.0.3 as a floating glass pill at Robert's direction
 (superseding its 1.0.1 removal; the main widget still has no
 ticker) and became a small bottom-right corner pill in 1.0.4,

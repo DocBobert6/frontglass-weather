@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.example.ui.designsystem.FgShapes
+import com.example.ui.designsystem.FgSkin
 import com.example.ui.designsystem.FgTokens
 
 /** Appearance setting values (Settings -> Appearance). */
@@ -16,10 +17,12 @@ object Appearance {
     const val DARK = "dark"
 }
 
-/** Design skin values (Settings -> Appearance -> Design, 1.1.0). */
+/** Design skin values (Settings -> Appearance -> Design). See FgSkin. */
 object DesignSkin {
-    const val HIGDROID = "higdroid"
-    const val HIGFORM = "higform"
+    const val HIGDROID = FgSkin.HIGDROID
+    const val DEPTHFORM = FgSkin.DEPTHFORM
+    const val HIGFORM = FgSkin.HIGFORM
+    const val RETRO = FgSkin.RETRO
 }
 
 /**
@@ -35,16 +38,22 @@ fun FrontglassTheme(
     reduceTransparency: Boolean = false,
     reduceMotion: Boolean = false,
     hapticsEnabled: Boolean = true,
+    crtEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
-    val dark = when (appearance) {
+    val skin = FgSkin.normalize(design)
+    // Retro pins the broadcast palette: dark is forced while the
+    // skin is active (dark basemap, light status icons). The stored
+    // Appearance setting is untouched and applies again on leaving.
+    val dark = skin == FgSkin.RETRO || when (appearance) {
         Appearance.LIGHT -> false
         Appearance.DARK -> true
         else -> systemDark
     }
     FgTokens.dark = dark
-    FgTokens.higform = design == DesignSkin.HIGFORM
+    FgTokens.skin = skin
+    FgTokens.crtEnabled = crtEnabled
     FgTokens.increaseContrast = increaseContrast
     FgTokens.reduceTransparency = reduceTransparency
     FgTokens.reduceMotion = reduceMotion
@@ -52,7 +61,7 @@ fun FrontglassTheme(
 
     val scheme = if (dark) {
         darkColorScheme(
-            primary = FgTokens.Accent, onPrimary = Color.White,
+            primary = FgTokens.Accent, onPrimary = FgTokens.OnAccent,
             primaryContainer = FgTokens.PanelLight, onPrimaryContainer = FgTokens.Label,
             secondary = FgTokens.SystemOrange, onSecondary = Color.White,
             background = FgTokens.Background, onBackground = FgTokens.Label,
@@ -65,7 +74,7 @@ fun FrontglassTheme(
         )
     } else {
         lightColorScheme(
-            primary = FgTokens.Accent, onPrimary = Color.White,
+            primary = FgTokens.Accent, onPrimary = FgTokens.OnAccent,
             primaryContainer = FgTokens.PanelLight, onPrimaryContainer = FgTokens.Label,
             secondary = FgTokens.SystemOrange, onSecondary = Color.White,
             background = FgTokens.Background, onBackground = FgTokens.Label,
@@ -80,7 +89,7 @@ fun FrontglassTheme(
     MaterialTheme(
         colorScheme = scheme,
         shapes = FgShapes.materialShapes(),
-        typography = Typography,
+        typography = if (skin == FgSkin.RETRO) RetroTypography else Typography,
         content = content
     )
 }

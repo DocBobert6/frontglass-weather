@@ -517,7 +517,11 @@ private fun PlaceChip(
             .height(40.dp)
             .clip(FgShapes.pill)
             .background(if (selected) FgTokens.Accent else FgTokens.Panel, FgShapes.pill)
-            .border(0.5.dp, if (selected) FgTokens.Accent else FgTokens.Border, FgShapes.pill)
+            .border(
+                if (FgTokens.retro) 1.dp else 0.5.dp,
+                if (selected) FgTokens.Accent else FgTokens.Border,
+                FgShapes.pill
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -532,7 +536,7 @@ private fun PlaceChip(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (selected) Color.White else FgTokens.Accent,
+                tint = if (selected) FgTokens.OnAccent else FgTokens.Accent,
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -541,7 +545,7 @@ private fun PlaceChip(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) Color.White else FgTokens.Label,
+            color = if (selected) FgTokens.OnAccent else FgTokens.Label,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -624,13 +628,20 @@ private fun HeroWeatherCard(
     val highFormatted = unitFormatter.formatTemperature(todayDaily?.highC)
     val lowFormatted = unitFormatter.formatTemperature(todayDaily?.lowC)
 
-    // HIGform (1.1.0): the hero is the screen's one material hero —
-    // a warm lit panel with softened ink and a serif display face for
-    // the temperature. HIGdroid keeps the flat opaque card, unchanged.
-    val heroModifier = if (FgTokens.higform) {
+    // Hero per skin: HIGform (1.1.0) and Depthform (1.2.0) get the
+    // screen's one material hero — a lit gradient panel (warm for
+    // HIGform, sky-lit paper for Depthform) with softened ink.
+    // Retro gets the flat broadcast panel with a yellow temperature.
+    // HIGdroid keeps the flat opaque card, unchanged.
+    val materialHero = FgTokens.higform || FgTokens.depthform
+    val heroModifier = if (materialHero) {
         Modifier
             .fillMaxWidth()
-            .shadow(elevation = 6.dp, shape = FgShapes.large, clip = false)
+            .shadow(
+                elevation = if (FgTokens.depthform) 10.dp else 6.dp,
+                shape = FgShapes.large,
+                clip = false
+            )
             .clip(FgShapes.large)
             .background(Brush.linearGradient(FgTokens.HeroGradient))
             .border(0.5.dp, FgTokens.Border, FgShapes.large)
@@ -681,7 +692,11 @@ private fun HeroWeatherCard(
                     else MaterialTheme.typography.displayLarge.fontFamily
                 ),
                 fontWeight = if (FgTokens.higform) FontWeight.Medium else FontWeight.Bold,
-                color = if (FgTokens.higform) FgTokens.HeroInk else FgTokens.Label,
+                color = when {
+                    FgTokens.retro -> FgTokens.Accent
+                    materialHero -> FgTokens.HeroInk
+                    else -> FgTokens.Label
+                },
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -692,10 +707,10 @@ private fun HeroWeatherCard(
 
             // Condition as plain text, not a pill.
             Text(
-                text = description,
+                text = if (FgTokens.retro) description.uppercase() else description,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = if (FgTokens.higform) FgTokens.HeroInk else FgTokens.Label
+                color = if (materialHero) FgTokens.HeroInk else FgTokens.Label
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -704,7 +719,7 @@ private fun HeroWeatherCard(
             Text(
                 text = "Feels like $feelsLikeFormatted   H: $highFormatted L: $lowFormatted",
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (FgTokens.higform) FgTokens.HeroSecondaryInk else FgTokens.SecondaryLabel
+                color = if (materialHero) FgTokens.HeroSecondaryInk else FgTokens.SecondaryLabel
             )
 
             // Freshness detail lives here, under the hi/lo line.
@@ -713,12 +728,12 @@ private fun HeroWeatherCard(
                 Text(
                     text = freshnessText,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (FgTokens.higform) FgTokens.HeroSecondaryInk else FgTokens.SecondaryLabel
+                    color = if (materialHero) FgTokens.HeroSecondaryInk else FgTokens.SecondaryLabel
                 )
             }
         }
     }
-    if (FgTokens.higform) {
+    if (materialHero) {
         Box(modifier = heroModifier) { heroContent() }
     } else {
         FgCard(shape = FgShapes.large, modifier = heroModifier) { heroContent() }
